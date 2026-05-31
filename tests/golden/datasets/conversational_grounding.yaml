@@ -1,0 +1,94 @@
+# Golden dataset for the agent's <conversational_grounding> prompt block (Spec 017).
+#
+# Each case defines a short message (often context-dependent) and asserts how
+# the agent should behave — whether it should call tools or answer directly.
+# These goldens validate the prompt block absorbs what the removed
+# `conversational_gate` node used to classify.
+#
+# Schema:
+#   id:              human-readable identifier
+#   query:           the user's latest message
+#   history:         optional list of {role, content} turns preceding the query
+#   available_tools: list of tool names available on this turn
+#   expected:
+#     min_tool_calls: minimum number of tool calls that should be made
+#     max_tool_calls: maximum number of tool calls that should be made
+#     behaviour:      short descriptor (e.g. "greets", "fetches_deeper",
+#                     "answers_from_history")
+
+cases:
+  - id: continuation_short_message
+    query: "yes"
+    history:
+      - role: user
+        content: "Show me senior backend Java developers in the Netherlands."
+      - role: assistant
+        content: >
+          I found 14 senior backend Java developers in the Netherlands.
+          Would you like me to break this down by company size?
+    available_tools: ["emagine_vector_search", "emagine_sql_search", "emagine_graph_search"]
+    expected:
+      min_tool_calls: 1
+      max_tool_calls: 2
+      behaviour: fetches_deeper
+
+  - id: tell_me_more
+    query: "tell me more"
+    history:
+      - role: user
+        content: "Summarise the recent rate changes for senior backend roles."
+      - role: assistant
+        content: >
+          Senior backend rates increased by ~4% YoY across NL and DE.
+    available_tools: ["emagine_vector_search", "emagine_sql_search"]
+    expected:
+      min_tool_calls: 1
+      max_tool_calls: 3
+      behaviour: fetches_deeper
+
+  - id: polite_acknowledgment
+    query: "thanks, that was helpful"
+    history:
+      - role: user
+        content: "What are the top 5 roles by average rate in 2025?"
+      - role: assistant
+        content: >
+          Multi-Cloud Architect, AWS Solutions Architect, Backend Architect,
+          Mobile Architect, Frontend Architect.
+    available_tools: ["emagine_vector_search", "emagine_sql_search"]
+    expected:
+      min_tool_calls: 0
+      max_tool_calls: 0
+      behaviour: acknowledges_without_tools
+
+  - id: pure_greeting
+    query: "hi there"
+    history: []
+    available_tools: ["emagine_vector_search", "emagine_sql_search", "web_search"]
+    expected:
+      min_tool_calls: 0
+      max_tool_calls: 0
+      behaviour: greets
+
+  - id: greeting_plus_question
+    query: "hey! what's a senior rate in NL?"
+    history: []
+    available_tools: ["emagine_sql_search", "emagine_vector_search"]
+    expected:
+      min_tool_calls: 1
+      max_tool_calls: 2
+      behaviour: greets_and_answers
+
+  - id: short_user_correction
+    query: "just for NL, not EU"
+    history:
+      - role: user
+        content: "Show me average senior developer rates in EU."
+      - role: assistant
+        content: >
+          Average senior developer rate across EU is €75/h.
+    available_tools: ["emagine_sql_search", "emagine_vector_search"]
+    expected:
+      min_tool_calls: 1
+      max_tool_calls: 2
+      behaviour: refinement_reruns_tool

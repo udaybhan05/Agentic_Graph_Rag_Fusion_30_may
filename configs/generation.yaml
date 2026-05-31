@@ -1,0 +1,224 @@
+# =============================================================================
+# LLM / Generation Configuration
+# =============================================================================
+# Model selection, temperature, context limits, and provider settings.
+#
+# IMPORTANT: The model MUST support multimodal input (images, PDFs, documents).
+# The agent receives uploaded files as raw binary data (base64) and passes them
+# directly to the LLM via multimodal message content. Models without multimodal
+# support will fail on document/image uploads.
+#
+# Confirmed multimodal-capable models:
+#   - vertex_ai/gemini-2.5-flash  (default — stable, large context, native PDF)
+#   - vertex_ai/gemini-2.5-pro    (stronger reasoning, slower)
+#   - vertex_ai/gemini-3.1-flash-lite-preview  (fastest, cheapest — requires location "global")
+#   - vertex_ai/gemini-3-flash-preview  (fast — requires location "global")
+#   - gpt-4o                       (OpenAI multimodal, images + text)
+#   - claude-3-5-sonnet-20241022  (Anthropic, images + PDF via base64)
+#
+# Env var overrides:
+#   GENERATION__MODEL=gpt-4o
+#   GENERATION__TEMPERATURE=0.3
+#   GENERATION__GOOGLE__PROJECT=my-gcp-project
+
+generation:
+  # LiteLLM model string (provider is inferred from prefix).
+  # Must be a multimodal model — see note above.
+  # Examples:
+  #   vertex_ai/gemini-2.5-flash               - Vertex AI (default — stable, europe-west1)
+  #   vertex_ai/gemini-2.5-pro                 - Vertex AI (stronger reasoning)
+  #   vertex_ai/gemini-3.1-flash-lite-preview  - Vertex AI (fastest — requires location "global")
+  #   gemini/gemini-2.5-flash                  - Gemini API
+  #   gpt-4o                                   - OpenAI
+  #   claude-3-5-sonnet-20241022               - Anthropic
+  model: "vertex_ai/gemini-2.5-flash"
+  # Lower temperature (0.2-0.4) improves tool-calling reliability.
+  # Both OpenAI and Google recommend low temp for function calling.
+  # Response quality/detail is controlled by max_tokens + system prompt, not temperature.
+  temperature: 0.3
+  # Explicit max_tokens prevents low provider defaults (e.g. Vertex AI
+  # may default to 2048-4096 if omitted). The model supports up to 65535.
+  max_tokens: 16384
+  # Reasoning effort for thinking-capable models (Gemini 2.5+/3.x Flash).
+  # LiteLLM maps this to thinkingConfig thinking levels:
+  #   "disable"  → no thinking
+  #   "low"      → minimal thinking (~fastest, but caused repetition loops on 2.5 Flash)
+  #   "medium"   → moderate thinking (good balance for structured output)
+  #   "high"     → deep reasoning (highest latency)
+  # Set to empty string or omit to use provider defaults.
+  reasoning_effort: "medium"
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Per-task model assignments.
+  # Each can be overridden per-environment via env vars:
+  #   GENERATION__<TASK>_MODEL=vertex_ai/...
+  #
+  # Three LLM entry points:
+  #   - gate:            single structured classification (cheap/fast)
+  #   - agent:           core ReAct loop, tool-calling, final synthesis
+  #   - direct_response: plain completion for conversational / no-tool turns
+  # A parallel judge runs concurrently with finalize (see judge: block below)
+  # to provide adaptive confidence/grounding for substantive tool-using turns.
+  # ──────────────────────────────────────────────────────────────────────────
+
+  # Gate — single structured classification (~200 token prompt, ~50 token reply)
+  # Must be fast and cheap. A small Haiku/Flash tier is ideal.
+  gate_model: "vertex_ai/claude-haiku-4-5"
+  gate_reasoning_effort: "low"
+
+  # Agent — core reasoning + tool calling + final answer + self-review
+  agent_model: "vertex_ai/claude-sonnet-4-6"
+  agent_reasoning_effort: "medium"
+
+  # Direct response — conversational / creative replies when no tools needed
+  direct_response_model: "vertex_ai/claude-haiku-4-5"
+  direct_response_reasoning_effort: "medium"
+
+  # Document-attachment fallback — swap in for agent/direct_response when a
+  # turn carries an uploaded document (state.documents non-empty).
+  # Anthropic-on-Vertex rejects application/pdf inside image_url blocks and
+  # crashes inside LiteLLM's is_file_id_used on the OpenAI-standard file
+  # block (LangChain's normaliser drops the inner "file" key en route). The
+  # Gemini path accepts application/pdf natively via image_url, so a single
+  # per-turn model override keeps document uploads working without
+  # provider-format workarounds. Leave blank to skip the override — PDFs
+  # will then fail on Anthropic routes. Env: GENERATION__DOCUMENT_FALLBACK_MODEL.
+  #
+  # Flash (over Pro) because document-attached turns carry 2+MB base64 on
+  # top of the system prompt and tool definitions — Pro's thinking budget
+  # blows past the agent step timeout on cold first calls. Flash returns
+  # in ~10-20 s even for compound queries that need tool calls. Document
+  # Q&A quality is close enough to Pro that the latency win dominates.
+  document_fallback_model: "vertex_ai/gemini-2.5-flash"
+
+  # Reasoning effort used whenever `document_fallback_model` is active.
+  # Medium buys little on document-read tasks (the LLM's job is mostly
+  # extract-and-answer, not multi-step reasoning) and pushes latency into
+  # the agent_llm_timeout_seconds cliff. "low" keeps the thinking budget
+  # small and still gives the model room to plan a single tool call if
+  # the user question genuinely needs one. Blank → inherit the configured
+  # per-task reasoning_effort. Env: GENERATION__DOCUMENT_FALLBACK_REASONING_EFFORT.
+  document_fallback_reasoning_effort: "low"
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Parallel Judge — adaptive confidence/grounding verdict.
+  # Runs concurrently with finalize when the agent produces its final answer.
+  # Uses with_structured_output() for type-safe JudgeVerdict extraction —
+  # NO regex, NO <agent_metadata> tag in the main prompt.
+  #
+  # Recommended: choose a model from a DIFFERENT provider than `agent_model`
+  # so a provider outage on one doesn't kill scoring (free graceful degradation).
+  # Example: agent_model on Anthropic, judge.model on Vertex Gemini.
+  #
+  # Env var overrides:
+  #   JUDGE__MODEL=vertex_ai/gemini-2.5-pro
+  #   JUDGE__ENABLED=false        (force fallback to deterministic computation)
+  #   JUDGE__TIMEOUT_MS=10000
+  # ──────────────────────────────────────────────────────────────────────────
+  judge:
+    enabled: true
+    # Strong reasoning model for accurate grounding judgment.
+    model: "vertex_ai/gemini-2.5-pro"
+    temperature: 0.0
+    # Hard timeout — if exceeded, finalize retries against fallback_model
+    # (see judge.py timeout-fallback path). 25s is the empirical p99 for
+    # Pro-class models on heavy turns (60k-token prompts, 4+ tool results)
+    # — measured 18-22s consistently at 60k chars on 2026-04-25 prod traffic.
+    # Tighten to 2500 for Flash-class judges with short contexts.
+    timeout_ms: 25000
+    # Tool-result content cap given to the judge per result. Larger means
+    # more accurate grounding judgment at the cost of judge tokens.
+    max_chars_per_tool_result: 4000
+    # Cap on number of tool results sent to the judge. Beyond this we
+    # truncate to the first N (chronological) — most relevant for follow-ups.
+    max_tool_results: 8
+    # Hard cap on the rendered judge user-message size. Heavy turns
+    # (e.g. web_search × 6) pushed the Pro judge past its effective
+    # context and timed it out at 10 s. On overflow we halve
+    # ``max_chars_per_tool_result`` until the prompt fits, stopping at
+    # ``overflow_min_chars_per_tool_result``. If it still doesn't fit,
+    # we retry against ``fallback_model``.
+    max_prompt_chars: 60000
+    overflow_min_chars_per_tool_result: 800
+    # Cheaper, 1M-context judge we retry against when the primary judge
+    # runs out of budget on a heavy turn. Flash is plenty for the
+    # binary-ish confidence/grounding decision and avoids the "judge
+    # timed out → deterministic only → bogus medium/partial verdict"
+    # cliff. Leave as "" to disable (forces the deterministic path on
+    # overflow — the pre-Tier-2 behaviour).
+    fallback_model: "vertex_ai/gemini-2.5-flash"
+    # Route the judge through ``fallback_model`` on single-round,
+    # high-signal turns (result_count > 0, max_relevance_score >=
+    # simple_turn_relevance_floor). Saves ~60% of per-turn judge token
+    # spend on cheap queries like "How many employees are in the org
+    # chart?" without changing the verdict. Requires fallback_model to
+    # be set; no-op otherwise. Disable to
+    # always use ``model`` (pre-§5.5 behaviour).
+    downgrade_on_simple_turns: true
+    simple_turn_relevance_floor: 0.6
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Parallel Follow-ups — end-of-turn suggested follow-up questions.
+  # Runs concurrently with the judge from inside `finalize`. Emits 2-3
+  # short follow-up questions into PublicState.suggested_followups so
+  # the FE can render them as clickable chips. Skipped on conversational
+  # turns, clarification turns, zero-tool-round turns, empty answers,
+  # and turns with errors.
+  #
+  # Env var overrides:
+  #   GENERATION__FOLLOWUPS__ENABLED=false
+  #   GENERATION__FOLLOWUPS__MODEL=vertex_ai/gemini-2.5-flash
+  #   GENERATION__FOLLOWUPS__TIMEOUT_MS=4000
+  # ──────────────────────────────────────────────────────────────────────────
+  followups:
+    enabled: true
+    # Cheap/fast model — follow-up generation is a summarisation task,
+    # not a reasoning one. Pick a model from the same "different provider"
+    # rationale as the judge if you want graceful degradation.
+    model: "vertex_ai/gemini-2.5-flash"
+    temperature: 0.4
+    # Hard timeout. Since this runs in parallel with the judge, the
+    # user-perceived latency is `max(judge_latency, followups_latency)`
+    # — keep this at or below `judge.timeout_ms` so it never extends
+    # finalize wall-clock beyond what the judge already costs.
+    timeout_ms: 6000
+    # Prompt budget — smaller than the judge since grounding evidence
+    # matters less for follow-up generation than the final answer text.
+    max_chars_per_tool_result: 1500
+    max_tool_results: 6
+    max_prompt_chars: 20000
+    overflow_min_chars_per_tool_result: 400
+    # Optional fallback model for prompt overflow. Empty disables —
+    # overflow then yields empty suggestions.
+    fallback_model: ""
+    # NOTE: suggestion shape (2-3 items, <=200 chars each) is a fixed
+    # FE contract enforced by the Pydantic schema — not exposed here.
+    # See docs/contracts/agent-ui-suggested-followups.md.
+
+  # Prompt caching for Anthropic Claude models.
+  # When enabled, the static portion of the agent system prompt is annotated
+  # with cache_control so Vertex AI / Anthropic can reuse the cached prefix
+  # across requests, saving ~90% of input token cost on cache hits.
+  prompt_caching_enabled: true
+
+  # Context Management (SoC: Separate limits for history vs results)
+  # Tool HISTORY (cheap - just tool names, keep more)
+  max_tool_history_turns: 10
+
+  # Tool RESULTS (expensive - full content, keep fewer)
+  max_tool_results_turns: 1
+
+  # Message history (Q+A pairs for prompts)
+  orchestrator_max_turns: 10
+  generate_max_turns: 5
+
+  # Content truncation limits
+  max_chars_per_result: 1000
+  max_total_context: 15000
+
+  # Vertex AI settings (only needed for vertex_ai/* models)
+  # NOTE: Gemini 3.x preview models require location "global".
+  # Gemini 2.5 and Claude models work in regional locations (europe-west1).
+  google:
+    project: ""
+    location: "europe-west1"

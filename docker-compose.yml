@@ -1,0 +1,206 @@
+# Docker Compose for Retrieval Agent
+#
+# Usage:
+#   Development:
+#     docker compose --profile dev up
+#
+#   Production:
+#     docker compose --profile prod up
+#
+#   Just PostgreSQL (for local development):
+#     docker compose up postgres
+#
+# Configuration:
+#   Copy .env.example to .env and customize as needed.
+#   Or set environment variables directly.
+
+services:
+  # ============================================
+  # Core Services
+  # ============================================
+  
+  retrieval-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: retrieval-agent
+    ports:
+      - "${AGENT_PORT:-8005}:8001"
+    environment:
+      # Server config
+      HOST: "0.0.0.0"
+      PORT: "8001"
+      WORKERS: "${WORKERS:-1}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+      LOGGING__LEVEL: "${LOGGING__LEVEL:-${LOG_LEVEL:-info}}"
+      LOGGING__FORMAT: "${LOGGING__FORMAT:-json}"
+      
+      # Knowledge Base (AKB)
+      KNOWLEDGE_BASE__BASE_URL: "${KNOWLEDGE_BASE__BASE_URL:-http://host.docker.internal:8000}"
+      TOOLS__DOMAINS__EMAGINE__BASE_URL: "${TOOLS__DOMAINS__EMAGINE__BASE_URL:-http://host.docker.internal:8000}"
+      KNOWLEDGE_BASE__PROXY_SECRET: "${KNOWLEDGE_BASE__PROXY_SECRET:-}"
+      WAIT_FOR_KB: "true"
+      
+      # Checkpointer
+      CHECKPOINTER__BACKEND: "${CHECKPOINTER__BACKEND:-postgres}"
+      CHECKPOINTER__POSTGRES_URL: "${CHECKPOINTER__POSTGRES_URL:-postgresql://retrieval:retrieval@postgres:5432/conversations}"
+      
+      # LLM Model (LiteLLM format)
+      GENERATION__MODEL: "${GENERATION__MODEL:-vertex_ai/gemini-2.5-flash}"
+      
+      # Per-task model overrides (falls back to GENERATION__MODEL when empty)
+      GENERATION__AGENT_MODEL: "${GENERATION__AGENT_MODEL:-}"
+      GENERATION__DIRECT_RESPONSE_MODEL: "${GENERATION__DIRECT_RESPONSE_MODEL:-}"
+      GENERATION__GATE_MODEL: "${GENERATION__GATE_MODEL:-}"
+      GENERATION__PLANNER_MODEL: "${GENERATION__PLANNER_MODEL:-}"
+      GENERATION__REFLECT_MODEL: "${GENERATION__REFLECT_MODEL:-}"
+      GENERATION__VERIFY_MODEL: "${GENERATION__VERIFY_MODEL:-}"
+      GENERATION__FINALIZE_MODEL: "${GENERATION__FINALIZE_MODEL:-}"
+      
+      # API Keys (third-party, read by libraries directly)
+      GOOGLE_API_KEY: "${GOOGLE_API_KEY:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      TAVILY_API_KEY: "${TAVILY_API_KEY:-}"
+      PERPLEXITY_API_KEY: "${PERPLEXITY_API_KEY:-}"
+      
+      # GCP (read by Google SDK + our config)
+      GOOGLE_CLOUD_PROJECT: "${GOOGLE_CLOUD_PROJECT:-}"
+      GENERATION__GOOGLE__PROJECT: "${GOOGLE_CLOUD_PROJECT:-}"
+      GENERATION__GOOGLE__LOCATION: "${GENERATION__GOOGLE__LOCATION:-europe-west1}"
+      # LiteLLM vertex_ai/* requires these for eval LLM calls
+      VERTEXAI_PROJECT: "${GOOGLE_CLOUD_PROJECT:-}"
+      VERTEXAI_LOCATION: "${GENERATION__GOOGLE__LOCATION:-europe-west1}"
+      
+      # Observability (Phoenix)
+      OBSERVABILITY__ENDPOINT: "${OBSERVABILITY__ENDPOINT:-http://phoenix:6006/v1/traces}"
+      OBSERVABILITY__PROJECT_NAME: "${OBSERVABILITY__PROJECT_NAME:-retrieval-agent}"
+    volumes:
+      - ./configs:/app/configs:ro
+      # Mount local gcloud credentials for vertex_ai/* models
+      - ~/.config/gcloud:/home/appuser/.config/gcloud:ro
+      - ${GCP_CREDENTIALS_PATH:-./credentials}:/app/credentials:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # NOTE: Compose healthchecks fully override the image's HEALTHCHECK —
+    # keep this block in sync with the Dockerfile. start_period=120s covers
+    # ~45s of Python module loading plus lifespan init (checkpointer,
+    # metadata pool, AKB metadata prefetch). A shorter window will mark the
+    # container unhealthy during normal boot and trip restart policies.
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/api/internal/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    networks:
+      - retrieval-network
+    restart: unless-stopped
+    profiles:
+      - dev
+      - prod
+
+  # ============================================
+  # PostgreSQL for Conversation Storage
+  # ============================================
+  
+  postgres:
+    image: postgres:16-alpine
+    container_name: retrieval-postgres
+    ports:
+      - "${POSTGRES_PORT:-5436}:5432"
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-retrieval}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-retrieval}"
+      POSTGRES_DB: "${POSTGRES_DB:-conversations}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-retrieval} -d ${POSTGRES_DB:-conversations}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - retrieval-network
+    restart: unless-stopped
+
+  # ============================================
+  # pgAdmin for Database Management (Optional)
+  # ============================================
+  
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: retrieval-pgadmin
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "${PGADMIN_EMAIL:-admin@local.dev}"
+      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_PASSWORD:-admin}"
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    depends_on:
+      - postgres
+    networks:
+      - retrieval-network
+    restart: unless-stopped
+    profiles:
+      - tools
+
+  # ============================================
+  # Phoenix - Open Source LLM Observability
+  # ============================================
+  # Arize Phoenix: Simple, powerful LLM tracing (Elastic License 2.0)
+  # UI available at http://localhost:6006
+  # Profile: observability
+  #
+  # Features:
+  # - Single container (no external databases required)
+  # - Auto-instruments LangChain/LangGraph via OpenInference
+  # - Prompt playground, evaluations, dataset management
+  # - OTEL-native, works with any OTEL-compatible tools
+  
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    container_name: phoenix
+    ports:
+      - "${PHOENIX_PORT:-6006}:6006"
+      - "${PHOENIX_GRPC_PORT:-4317}:4317"
+    environment:
+      PHOENIX_WORKING_DIR: /phoenix_data
+    volumes:
+      - phoenix-data:/phoenix_data
+    healthcheck:
+      # Phoenix container is minimal - no wget/curl, use Python
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6006/healthz')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - retrieval-network
+    restart: unless-stopped
+    profiles:
+      - observability
+
+# ============================================
+# Networks
+# ============================================
+
+networks:
+  retrieval-network:
+    driver: bridge
+
+# ============================================
+# Volumes
+# ============================================
+
+volumes:
+  postgres-data:
+    driver: local
+  pgadmin-data:
+    driver: local
+  phoenix-data:
+    driver: local

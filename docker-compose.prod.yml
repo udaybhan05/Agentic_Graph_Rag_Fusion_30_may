@@ -1,0 +1,44 @@
+# Docker Compose Production Override
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# This override:
+#   - Uses explicit production knowledge base URL
+#   - Increases worker count
+#   - Adds resource limits
+#   - Uses external PostgreSQL (optional)
+
+services:
+  retrieval-agent:
+    environment:
+      # Point to REAL knowledge base
+      KNOWLEDGE_BASE__BASE_URL: "${KNOWLEDGE_BASE__BASE_URL:-http://your-real-kb-host:8000}"
+      TOOLS__DOMAINS__EMAGINE__BASE_URL: "${TOOLS__DOMAINS__EMAGINE__BASE_URL:-${KNOWLEDGE_BASE__BASE_URL:-http://your-real-kb-host:8000}}"
+      
+      # Production settings
+      WORKERS: "${WORKERS:-4}"
+      LOG_LEVEL: "${LOG_LEVEL:-warning}"
+      
+      # Use external PostgreSQL if configured
+      CHECKPOINTER__POSTGRES_URL: "${CHECKPOINTER__POSTGRES_URL:-postgresql://retrieval:retrieval@postgres:5432/conversations}"
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+    restart: always
+
+  postgres:
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 2G
+        reservations:
+          cpus: '0.25'
+          memory: 512M
+    restart: always

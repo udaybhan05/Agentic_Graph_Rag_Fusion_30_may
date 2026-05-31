@@ -1,0 +1,146 @@
+# Analytics Extension Contract
+# Endpoint: GET /api/internal/analytics (existing — extended with cost fields)
+# Surface: Internal (admin dashboards)
+# Auth model: X-Proxy-Secret header for global scope (existing pattern)
+
+openapi: "3.1.0"
+info:
+  title: Analytics API — Cost Extension
+  version: "1.1.0"
+  description: |
+    Extension to the existing analytics endpoint with platform-wide cost
+    aggregates. New fields are additive — existing response shape preserved.
+
+paths:
+  /api/internal/analytics:
+    get:
+      operationId: getAnalytics
+      summary: Get analytics with cost aggregates (extended)
+      description: |
+        Existing analytics endpoint extended with cost summary, cost-by-provider,
+        cost-by-model, and cost trend data from the cost_records table.
+        All existing fields remain unchanged.
+      parameters:
+        - name: user_id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter to specific user (existing)
+        - name: hours
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 720
+            default: 24
+          description: Time window in hours (existing)
+        - name: bucket_minutes
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1440
+            default: 60
+          description: Timeline bucket size in minutes (existing)
+      responses:
+        "200":
+          description: Analytics response with cost data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsResponseExtended"
+
+components:
+  schemas:
+    AnalyticsResponseExtended:
+      type: object
+      description: |
+        Existing AnalyticsResponse with new cost fields added to summary
+        and timeline. All existing fields preserved.
+      properties:
+        summary:
+          allOf:
+            - description: Existing summary fields (total_runs, active_users, etc.)
+            - $ref: "#/components/schemas/CostSummaryExtension"
+        confidence:
+          type: array
+          description: Existing confidence breakdown (unchanged)
+        intent:
+          type: array
+          description: Existing intent breakdown (unchanged)
+        model:
+          type: array
+          description: Existing model breakdown (unchanged)
+        cost_by_provider:
+          type: array
+          items:
+            $ref: "#/components/schemas/CostByDimension"
+          description: Cost aggregated by provider (new)
+        cost_by_model:
+          type: array
+          items:
+            $ref: "#/components/schemas/CostByDimension"
+          description: Top 10 models by cost (new)
+        timeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelinePointExtended"
+          description: Existing timeline with cost_usd added per bucket
+
+    CostSummaryExtension:
+      type: object
+      description: New cost fields added to the summary object
+      properties:
+        total_cost_usd:
+          type: number
+          format: double
+          description: Total platform cost in the time window
+        avg_cost_per_request_usd:
+          type: number
+          format: double
+          description: Average cost per request
+        cost_tracked_requests:
+          type: integer
+          description: Number of requests with cost data
+
+    CostByDimension:
+      type: object
+      required: [label, cost_usd, invocation_count]
+      properties:
+        label:
+          type: string
+          description: Provider name or model identifier
+        cost_usd:
+          type: number
+          format: double
+        invocation_count:
+          type: integer
+        pct_of_total:
+          type: number
+          format: double
+          description: Percentage of total cost
+
+    TimelinePointExtended:
+      type: object
+      description: Existing timeline point with cost_usd field added
+      properties:
+        bucket:
+          type: string
+          format: date-time
+          description: Bucket start time (existing)
+        runs:
+          type: integer
+          description: Number of runs in bucket (existing)
+        avg_latency_ms:
+          type: number
+          description: Average latency (existing)
+        p95_latency_ms:
+          type: number
+          description: P95 latency (existing)
+        cost_usd:
+          type: number
+          format: double
+          description: Total cost in this time bucket (new)

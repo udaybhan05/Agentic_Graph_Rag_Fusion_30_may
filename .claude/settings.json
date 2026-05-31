@@ -1,0 +1,178 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git branch:*)",
+      "Bash(git fetch:*)",
+      "Bash(git show:*)",
+      "Bash(ls:*)",
+      "Bash(find:*)",
+      "Bash(stat:*)",
+      "Bash(jq:*)",
+      "Bash(yq:*)",
+      "Bash(make:*)",
+      "Bash(uv sync)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv run mypy:*)",
+      "Bash(kubectl get:*)",
+      "Bash(kubectl logs:*)",
+      "Bash(kubectl exec:*)",
+      "Bash(kubectl describe:*)",
+      "Bash(kubectl rollout status:*)",
+      "Bash(kubectl rollout history:*)",
+      "Bash(kubectl top:*)",
+      "Bash(kubectl config:*)",
+      "Bash(kubectl version:*)",
+      "Bash(kubectl api-resources:*)",
+      "Bash(kubectl api-versions:*)",
+      "Bash(kubectl explain:*)",
+      "Bash(kubectl auth can-i:*)",
+      "Bash(kubectl events:*)",
+      "Bash(gcloud artifacts docker images list:*)",
+      "Bash(gcloud artifacts docker images describe:*)",
+      "Bash(gcloud logging read:*)",
+      "Bash(gcloud logging logs list:*)",
+      "Bash(gcloud container clusters list:*)",
+      "Bash(gcloud container clusters describe:*)",
+      "Bash(gcloud config list:*)",
+      "Bash(gcloud config get-value:*)",
+      "Bash(gcloud auth list:*)",
+      "Bash(gcloud projects list:*)",
+      "Bash(gcloud projects describe:*)",
+      "Bash(gcloud monitoring:*)",
+      "Bash(gcloud iam:*)",
+      "Bash(gcloud compute instances list:*)",
+      "Bash(gcloud compute instances describe:*)",
+      "Bash(gcloud sql instances list:*)",
+      "Bash(gcloud sql instances describe:*)",
+      "Bash(gcloud secrets list:*)",
+      "Bash(gcloud secrets describe:*)",
+      "Bash(gcloud run services list:*)",
+      "Bash(gcloud run services describe:*)",
+      "Bash(gcloud builds list:*)",
+      "Bash(gcloud builds describe:*)",
+      "Bash(gcloud builds log:*)",
+      "Bash(az repos pr show:*)",
+      "Bash(az repos pr list:*)",
+      "Bash(az pipelines:*)",
+      "Bash(az pipelines runs:*)",
+      "Bash(az pipelines runs list:*)",
+      "Bash(az pipelines runs show:*)",
+      "Bash(curl -s:*)",
+      "Bash(curl -sS:*)",
+      "Bash(curl -sf:*)",
+      "Bash(curl -fsSL:*)",
+      "Bash(curl -I:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(awk:*)",
+      "Bash(sed:*)",
+      "Bash(sort:*)",
+      "Bash(uniq:*)",
+      "Bash(wc:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(cat:*)",
+      "Bash(diff:*)",
+      "Bash(tree:*)",
+      "Bash(file:*)",
+      "Bash(which:*)",
+      "Bash(whereis:*)",
+      "Bash(env:*)",
+      "Bash(pwd:*)",
+      "Bash(echo:*)",
+      "Bash(date:*)",
+      "Bash(uname:*)",
+      "Bash(df:*)",
+      "Bash(du:*)",
+      "Bash(ps:*)",
+      "Bash(top:*)",
+      "Bash(htop:*)",
+      "Bash(jobs:*)",
+      "Bash(uv pip:*)",
+      "Bash(uv tree:*)",
+      "Bash(uv lock --check)",
+      "Bash(uv run python:*)",
+      "Bash(python:*)",
+      "Bash(python3:*)",
+      "Bash(node:*)",
+      "Bash(npm ls:*)",
+      "Bash(npm list:*)",
+      "Bash(pnpm ls:*)",
+      "Bash(pnpm list:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(pnpm run lint:*)",
+      "Bash(pnpm run typecheck:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh run list:*)",
+      "Bash(gh run view:*)",
+      "Bash(gh api:*)",
+      "Bash(gh repo view:*)",
+      "Bash(gh workflow list:*)",
+      "Bash(gh workflow view:*)"
+    ],
+    "deny": [
+      "Bash(sudo:*)",
+      "Bash(rm -rf:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-edit-format.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v osascript >/dev/null 2>&1 && osascript -e 'display notification \"Claude Code needs your attention\" with title \"Claude Code\"' || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'CRITICAL REMINDERS AFTER COMPACTION:\n1. Python 3.13 project: src/retrieval_agent/ is the main package, tests/ for tests.\n2. Config priority: env vars > .env > YAML (configs/) > Pydantic defaults. Use __ as nested delimiter.\n3. Graph flow: gate -> agent -> (tools -> reflect -> agent)* -> finalize. Judge runs in parallel.\n4. AG-UI tools are request-driven. Zero tools = no retrieval. user_context.user_id is REQUIRED.'",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"Current date/time: $(date '+%Y-%m-%d %H:%M:%S %Z')\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

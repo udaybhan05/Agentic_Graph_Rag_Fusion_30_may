@@ -1,0 +1,31 @@
+# Phoenix Span Attributes Contract
+# Emitted by: finalize node
+# Namespace: retrieval_agent.execution.*
+# Purpose: Cost data in Phoenix traces for filtering/sorting without Postgres
+
+attributes:
+  execution.total_cost_usd:
+    type: float
+    description: |
+      Total USD cost of the request across all LLM invocations, Perplexity
+      calls, and AKB tool calls. Sum of all CostEntry.cost_usd values.
+    example: 0.004521
+    emitted_by: finalize
+    phoenix_filterable: true
+
+  execution.cost_breakdown:
+    type: string  # JSON-serialized
+    description: |
+      JSON array of per-invocation cost summaries. Each element:
+      {"provider": "vertex_ai", "model": "gemini-2.5-flash", "node_name": "agent", "cost_usd": 0.003210}
+      Enables per-model cost analysis in Phoenix without Postgres.
+    example: '[{"provider":"anthropic","model":"claude-haiku-4-5","node_name":"gate","cost_usd":0.000312},{"provider":"vertex_ai","model":"gemini-2.5-flash","node_name":"agent","cost_usd":0.003210}]'
+    emitted_by: finalize
+    phoenix_filterable: false  # JSON string, queryable via contains
+
+  execution.cost_entry_count:
+    type: int
+    description: Number of cost entries (LLM invocations + tool calls) in this request.
+    example: 4
+    emitted_by: finalize
+    phoenix_filterable: true

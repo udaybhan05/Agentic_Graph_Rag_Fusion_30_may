@@ -1,0 +1,109 @@
+# Template: Promote an existing image to a target environment
+#
+# Resolves the image digest from the triggering build's 'image' pipeline
+# artifact (or from an operator-supplied override tag), validates version
+# progression against the registry's :<env> tag, deploys via kubectl set
+# image using the digest-pinned ref, and finally moves the env-scoped
+# Artifact Registry tags (:dev / :qa / :qa-<tag> / :prod / :prod-<tag>).
+#
+# Tag convention: YYYYMMDD.N (e.g., 20260410.2) — branch builds add a
+# "-<branch>" suffix.
+
+parameters:
+  - name: overrideImageTag
+    type: string
+    default: ''
+  - name: allowRollback
+    type: boolean
+    default: false
+  - name: registryRegion
+    default: 'europe-west4'
+  - name: registryProject
+    default: 'cicd-pipelines-11547'
+  - name: repoName
+    default: 'emagine-docker'
+  - name: imageName
+    default: 'retrieval-agents'
+  - name: project
+    type: string
+  - name: clusterName
+    type: string
+  - name: namespace
+    type: string
+  - name: deploymentName
+    default: 'retrieval-agents'
+  - name: environment
+    type: string
+
+stages:
+  - stage: Validate
+    displayName: 'Validate'
+    jobs:
+      - job: ValidateJob
+        displayName: 'Check version progression'
+        steps:
+          - checkout: none
+
+          - template: templates/gcp-federated-auth.yml@common-infrastructure
+
+          - template: templates/resolve-image.yml@common-infrastructure
+            parameters:
+              imageName: ${{ parameters.imageName }}
+              overrideImageTag: ${{ parameters.overrideImageTag }}
+              registryRegion: ${{ parameters.registryRegion }}
+              registryProject: ${{ parameters.registryProject }}
+              repoName: ${{ parameters.repoName }}
+
+          - template: templates/validate-image.yml@common-infrastructure
+            parameters:
+              imageTag: $(imageTag)
+              imageDigest: $(imageDigest)
+              imageName: ${{ parameters.imageName }}
+              environment: ${{ parameters.environment }}
+              allowRollback: ${{ parameters.allowRollback }}
+              registryRegion: ${{ parameters.registryRegion }}
+              registryProject: ${{ parameters.registryProject }}
+              repoName: ${{ parameters.repoName }}
+
+  - stage: Deploy
+    displayName: 'Deploy to ${{ parameters.environment }}'
+    dependsOn: Validate
+    jobs:
+      - deployment: DeployJob
+        displayName: 'Deploy to GKE'
+        environment: ${{ parameters.environment }}
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: none
+
+                - template: templates/gcp-federated-auth.yml@common-infrastructure
+
+                - template: templates/resolve-image.yml@common-infrastructure
+                  parameters:
+                    imageName: ${{ parameters.imageName }}
+                    overrideImageTag: ${{ parameters.overrideImageTag }}
+                    registryRegion: ${{ parameters.registryRegion }}
+                    registryProject: ${{ parameters.registryProject }}
+                    repoName: ${{ parameters.repoName }}
+
+                - template: templates/gke-deploy.yml@common-infrastructure
+                  parameters:
+                    image: $(imageRef)
+                    tag: $(imageTag)
+                    clusterName: ${{ parameters.clusterName }}
+                    region: ${{ parameters.registryRegion }}
+                    project: ${{ parameters.project }}
+                    deploymentName: ${{ parameters.deploymentName }}
+                    namespace: ${{ parameters.namespace }}
+
+                - template: templates/tag-image-for-env.yml@common-infrastructure
+                  parameters:
+                    imageName: ${{ parameters.imageName }}
+                    imageTag: $(imageTag)
+                    imageDigest: $(imageDigest)
+                    environment: ${{ parameters.environment }}
+                    registryRegion: ${{ parameters.registryRegion }}
+                    registryProject: ${{ parameters.registryProject }}
+                    repoName: ${{ parameters.repoName }}

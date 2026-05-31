@@ -1,0 +1,1412 @@
+[
+  {
+    "trace_id": "54022da27b2545e0f54271b422368158",
+    "query": "Who is the CEO of emagine and who are their direct reports?",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 13:17:32.603744+00:00"
+  },
+  {
+    "trace_id": "5910ddfb2db56acb4390749891e7535a",
+    "query": "How many departments are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "low",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:22:07.827972+00:00"
+  },
+  {
+    "trace_id": "921eb3336c2d9404b4d128e463b4d079",
+    "query": "Top 3 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:22:03.264107+00:00"
+  },
+  {
+    "trace_id": "84bd357c4257b70a1bd6a4dd8a548248",
+    "query": "Top 3 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:22:02.134541+00:00"
+  },
+  {
+    "trace_id": "827055794a3539f75e69cf5cf5380076",
+    "query": "Top 5 countries by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:21:56.504907+00:00"
+  },
+  {
+    "trace_id": "3ddc72bfcb75221abcbf1fc5e3040109",
+    "query": "How many departments are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:21:52.687506+00:00"
+  },
+  {
+    "trace_id": "4334e558ed2fdfcdf6f0ed6e44cf54c5",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:21:50.468145+00:00"
+  },
+  {
+    "trace_id": "8fe1a32dc0155cebb4e7a0bc21a84c08",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:21:48.605875+00:00"
+  },
+  {
+    "trace_id": "9801e3ba75673ad44caa2fa3fbc84e32",
+    "query": "List employee names from the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:21:45.444412+00:00"
+  },
+  {
+    "trace_id": "a627871533ee94f0a3bc6f766ea2f404",
+    "query": "List employee names from the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:21:43.799847+00:00"
+  },
+  {
+    "trace_id": "d3fa2e127fd2ce857c1cce176526d90c",
+    "query": "Top 5 countries by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:21:42.928070+00:00"
+  },
+  {
+    "trace_id": "c500f786657fe87374a2ac0cabd63831",
+    "query": "How many employees are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:21:32.879287+00:00"
+  },
+  {
+    "trace_id": "336a8f469adb3358b2b0e1dacd6929e2",
+    "query": "How many employees are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 11:21:31.391206+00:00"
+  },
+  {
+    "trace_id": "1533d09300f44907b9e8dd5860aa8bb3",
+    "query": "I'd love to help with the weather! Where are you located?",
+    "tool_sequence": [
+      "request_clarification",
+      "perplexity_search",
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_sql_search",
+      "emagine_sql_search",
+      "emagine_sql_search",
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "low",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:49:15.558359+00:00"
+  },
+  {
+    "trace_id": "ae3feb24c333b9fedd19e760f45f67d4",
+    "query": "I'd love to help with the weather! Where are you located?",
+    "tool_sequence": [
+      "request_clarification",
+      "perplexity_search",
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_sql_search",
+      "emagine_sql_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:48:39.348605+00:00"
+  },
+  {
+    "trace_id": "eb251e2445cb08a4d29570f8e378cae8",
+    "query": "I'd love to help with the weather! Where are you located?",
+    "tool_sequence": [
+      "request_clarification",
+      "perplexity_search",
+      "emagine_vector_search",
+      "perplexity_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:47:09.371247+00:00"
+  },
+  {
+    "trace_id": "f7b9823e7b26ee274e53018525b02221",
+    "query": "I'd love to help with the weather! Where are you located?",
+    "tool_sequence": [
+      "request_clarification",
+      "perplexity_search",
+      "emagine_vector_search",
+      "perplexity_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:45:42.731978+00:00"
+  },
+  {
+    "trace_id": "d8b0c7582218a7741f031fcb1c2f9842",
+    "query": "I'd love to help with the weather! Where are you located?",
+    "tool_sequence": [
+      "request_clarification",
+      "perplexity_search"
+    ],
+    "observed_lane": "EXTERNAL",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "general",
+    "start_time": "2026-04-17 08:44:39.077573+00:00"
+  },
+  {
+    "trace_id": "b656822eb19c15872ffb8e50ff870ac3",
+    "query": "I'd love to help with the weather! Where are you located?",
+    "tool_sequence": [
+      "request_clarification"
+    ],
+    "observed_lane": "LLM_ONLY",
+    "confidence": "not_applicable",
+    "grounding": "not_applicable",
+    "intent_type": "general",
+    "start_time": "2026-04-17 08:44:12.184541+00:00"
+  },
+  {
+    "trace_id": "ce427848a7624e8cf7f826c852694d9b",
+    "query": "List employee names from the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:41:22.547258+00:00"
+  },
+  {
+    "trace_id": "870f43e176789b8dfdcae28fa27aef9b",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:41:11.330177+00:00"
+  },
+  {
+    "trace_id": "4f1ecb5b5c20e93836c4bcb550d666e2",
+    "query": "Top 3 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:41:10.451492+00:00"
+  },
+  {
+    "trace_id": "24ee0475638b80f658a51719f8207d56",
+    "query": "How many departments are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:41:09.859677+00:00"
+  },
+  {
+    "trace_id": "8ce709a857f4430d1f7be0ce3779244d",
+    "query": "Top 5 countries by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:40:51.366450+00:00"
+  },
+  {
+    "trace_id": "3e94df7cd5a438836e83655bf57b445c",
+    "query": "How many employees are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:40:41.359169+00:00"
+  },
+  {
+    "trace_id": "3fe746e174c1ae4ced71fd4c39c55140",
+    "query": "consultant contractor day rates in Poland",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "not_applicable",
+    "grounding": "not_applicable",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:18:39.796858+00:00"
+  },
+  {
+    "trace_id": "4b1ca3492a3d13a97526051436025828",
+    "query": "consultant contractor day rates in Poland",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 08:08:29.217664+00:00"
+  },
+  {
+    "trace_id": "a134c0bb86e171a1f5057fa50e1120fb",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "mermaid_chart",
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_graph_search",
+      "mermaid_chart"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "not_applicable",
+    "grounding": "not_applicable",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 03:07:11.356182+00:00"
+  },
+  {
+    "trace_id": "8ea4d13621da31bcfd3806a4f4261651",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "mermaid_chart",
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_graph_search",
+      "mermaid_chart"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 03:05:18.694407+00:00"
+  },
+  {
+    "trace_id": "53aaaad6edc7ffc58843266c2aa7ba9e",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "mermaid_chart",
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "perplexity_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "low",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 03:02:44.702025+00:00"
+  },
+  {
+    "trace_id": "7c3398d40840a704e55afb22a5735c90",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "mermaid_chart"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 03:01:27.739028+00:00"
+  },
+  {
+    "trace_id": "17a51619bc49844233980b30e09e9ade",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 02:59:25.139086+00:00"
+  },
+  {
+    "trace_id": "6456b0b636c8b607de4c0c9c52c1c6b4",
+    "query": "Top 3 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 02:57:02.847425+00:00"
+  },
+  {
+    "trace_id": "33e37cd39ba8091311c608d1954c4426",
+    "query": "Top 5 countries by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 02:57:00.322736+00:00"
+  },
+  {
+    "trace_id": "2a5c1731f2dd2668aa050d73dc20e2db",
+    "query": "List employee names from the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 02:57:00.107643+00:00"
+  },
+  {
+    "trace_id": "4c7d00a25acae0044060775ff8565772",
+    "query": "How many departments are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 02:56:52.955744+00:00"
+  },
+  {
+    "trace_id": "4c19b1351b2c5eb36d52e62b7b6566b1",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 02:56:46.918074+00:00"
+  },
+  {
+    "trace_id": "f43059b97bc4d618cdccab1626386bc2",
+    "query": "count all employees in the org chart",
+    "tool_sequence": [
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 02:56:28.525006+00:00"
+  },
+  {
+    "trace_id": "26619bcc99dac1ed83eb3078eb393de2",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "mermaid_chart",
+      "web_search",
+      "web_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 00:40:53.525173+00:00"
+  },
+  {
+    "trace_id": "fbf58109ce6f192de3bfcdacd684dbf6",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "mermaid_chart"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 00:40:11.444687+00:00"
+  },
+  {
+    "trace_id": "82976c04fef5fe797e172804d35af2a7",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "mermaid_chart"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 00:39:33.501927+00:00"
+  },
+  {
+    "trace_id": "45f76d70ba18195fe184543cb72dc7d9",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "mermaid_chart"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 00:38:44.054590+00:00"
+  },
+  {
+    "trace_id": "8d2d5c084a24e5e6e92ba85c052e974c",
+    "query": "emagine latest news updates 2025 2026",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "perplexity_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "partial",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-17 00:37:20.234443+00:00"
+  },
+  {
+    "trace_id": "a9124a518d7f78a97780974f2a445c72",
+    "query": "List employee names from the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 18:40:11.275204+00:00"
+  },
+  {
+    "trace_id": "34f8bf9d4b2b5713fb8780d41082a9b7",
+    "query": "top 3 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 18:40:05.744179+00:00"
+  },
+  {
+    "trace_id": "174093af69a19d36241cb6b735a07ecf",
+    "query": "How many departments are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 18:39:50.087140+00:00"
+  },
+  {
+    "trace_id": "7977e5e5cd3500e5fa08ba6fa874468e",
+    "query": "Top 5 countries by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 18:39:47.101805+00:00"
+  },
+  {
+    "trace_id": "33274ce05b296839f39fd3e07b28d54b",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 18:39:27.506984+00:00"
+  },
+  {
+    "trace_id": "0266e3f31d0b6331e8789e5f750593ed",
+    "query": "How many employees are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "fully_grounded",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 18:39:12.395502+00:00"
+  },
+  {
+    "trace_id": "a718d9a4bb1c881b8540af32c54937f6",
+    "query": "current weather today in Lucknow Uttar Pradesh India temperature humidity conditions",
+    "tool_sequence": [
+      "perplexity_search"
+    ],
+    "observed_lane": "EXTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "general",
+    "start_time": "2026-04-16 14:46:46.273282+00:00"
+  },
+  {
+    "trace_id": "8717285a2870b7aabe2a2022519d9b8f",
+    "query": "current weather today in Lucknow Uttar Pradesh India temperature humidity conditions",
+    "tool_sequence": [
+      "perplexity_search"
+    ],
+    "observed_lane": "EXTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "general",
+    "start_time": "2026-04-16 14:44:29.859968+00:00"
+  },
+  {
+    "trace_id": "46b142049135a99517fd2c6fbfa4ad98",
+    "query": "List people or employees in the Emagine organizational chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "low",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:35:45.618171+00:00"
+  },
+  {
+    "trace_id": "76b755e9387ea6581f55618964cd0ca0",
+    "query": "How many departments are in the org chart?",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:35:41.874629+00:00"
+  },
+  {
+    "trace_id": "c5d7f02ac6e85b8d0dda7b81f34b0755",
+    "query": "Count all employee nodes in the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:35:41.529266+00:00"
+  },
+  {
+    "trace_id": "1832aa4bb9a77a765c7e15b25f7472d2",
+    "query": "What are the top 3 roles by average rate in 2025?",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:35:34.170601+00:00"
+  },
+  {
+    "trace_id": "5e69406dff4f3a462fa28a22fa6c8273",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "low",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:35:32.476399+00:00"
+  },
+  {
+    "trace_id": "b963bc1840d445e07420264bce606ed2",
+    "query": "Top 5 countries by average rate in 2025, ranked descending",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "low",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:35:02.283460+00:00"
+  },
+  {
+    "trace_id": "91e28b982f29a428fdf6448d265c2a41",
+    "query": "How many departments exist in the organization?",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:05:29.405480+00:00"
+  },
+  {
+    "trace_id": "18a5c7ed60cfc7023c152c090a5356dd",
+    "query": "Top 5 countries by average consultant rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_sql_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:05:20.342447+00:00"
+  },
+  {
+    "trace_id": "c3df9fd763e4a4d23dad3465eefdc8f9",
+    "query": "employee names org chart people roles",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:05:00.385926+00:00"
+  },
+  {
+    "trace_id": "7ac216f4d78b87b66d9c81f0b96b0eb2",
+    "query": "Count all employee nodes in the emagine org chart graph",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:04:59.933726+00:00"
+  },
+  {
+    "trace_id": "43d75d28e1b8845d73a747009a53b7ea",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:04:59.904667+00:00"
+  },
+  {
+    "trace_id": "284907a699e07842991f7ddad8678eb1",
+    "query": "Top 3 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 14:04:32.874303+00:00"
+  },
+  {
+    "trace_id": "161bfa9c64b2bfc96bec8eb72d8e43b5",
+    "query": "employee names org chart",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "low",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:36:54.342828+00:00"
+  },
+  {
+    "trace_id": "786809ee8eb1ba06dab7b674bbdf0b0c",
+    "query": "List all departments in the Emagine organizational chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:36:09.844395+00:00"
+  },
+  {
+    "trace_id": "a79d975d75e66f8842721368c2058924",
+    "query": "Count all employee nodes in the Emagine org chart graph",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:35:39.088009+00:00"
+  },
+  {
+    "trace_id": "fdf2a17f2013db8b0957f1721e364145",
+    "query": "Top 3 roles by average billing rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "low",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:35:39.086093+00:00"
+  },
+  {
+    "trace_id": "4cd8e9eb10fc299ebde30049b24aebc6",
+    "query": "Top 5 roles by average rate in 2025 ranked descending",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:34:27.717763+00:00"
+  },
+  {
+    "trace_id": "110b58137d9138f6b1a4887650284883",
+    "query": "Top 5 countries by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:34:16.048167+00:00"
+  },
+  {
+    "trace_id": "0f0c573b16e36a336570d4f9811dc7e5",
+    "query": "How long does it take to place a consultant with a client",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:12:59.378703+00:00"
+  },
+  {
+    "trace_id": "3ef5daf30c5a0866e8fe13b49e4d4ef5",
+    "query": "typical duration timeline how long does a process take",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "personal_rag",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:08:49.121037+00:00"
+  },
+  {
+    "trace_id": "472dba4fbb9e6a572eb185a448259fba",
+    "query": "typical duration timeline how long does a process take",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "personal_rag",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:07:53.152502+00:00"
+  },
+  {
+    "trace_id": "42f49826f57fc1803089370eac68e6d3",
+    "query": "typical duration timeline how long does a process take",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "personal_rag",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 13:05:37.374282+00:00"
+  },
+  {
+    "trace_id": "e29a84961efe6084219a4118b48b1d9f",
+    "query": "List all departments in the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 12:36:20.785699+00:00"
+  },
+  {
+    "trace_id": "9a4d96f7d38c226e749a5517a5afb9f1",
+    "query": "Count all employee nodes in the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_graph_search",
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 12:35:31.007727+00:00"
+  },
+  {
+    "trace_id": "cf1a5c45846bf24abcd8d6fdaeb7bf8d",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 12:35:30.988189+00:00"
+  },
+  {
+    "trace_id": "946bc4520630af1b96b9a587bbe89491",
+    "query": "Top 3 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 12:35:12.287319+00:00"
+  },
+  {
+    "trace_id": "b34ab16d3e685071d8b057fcfaead1b6",
+    "query": "Top 5 countries by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 12:35:05.792827+00:00"
+  },
+  {
+    "trace_id": "35519a7be2dc6474d2e601e2e7a917d0",
+    "query": "employee names org chart",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 12:35:04.539915+00:00"
+  },
+  {
+    "trace_id": "da725c82e409c0f173bc15d246c47597",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 11:31:56.447953+00:00"
+  },
+  {
+    "trace_id": "fbf597bfd531f5bc67ae96e5d99b97fc",
+    "query": "Top 5 countries by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 11:31:15.516589+00:00"
+  },
+  {
+    "trace_id": "125706eaffd9c059e1f2a637309c586c",
+    "query": "How many departments are in the emagine org chart?",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 11:31:15.516071+00:00"
+  },
+  {
+    "trace_id": "80cf3093ce537ad74cd39d7b5a8eabd7",
+    "query": "Count all employees in the organizational chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 11:31:15.486041+00:00"
+  },
+  {
+    "trace_id": "362773657d64dd73e2d5239d65c000b8",
+    "query": "employee names org chart",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "emagine_graph_search",
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_graph_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 11:31:15.472946+00:00"
+  },
+  {
+    "trace_id": "8275e4c02a0c79733c935cb5277c56e3",
+    "query": "What are the top 3 roles by average rate in 2025?",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 11:30:48.604432+00:00"
+  },
+  {
+    "trace_id": "f1df9547b098bc7d58f526851a602ae6",
+    "query": "employee names org chart",
+    "tool_sequence": [
+      "emagine_vector_search",
+      "emagine_graph_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "low",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 10:18:46.630877+00:00"
+  },
+  {
+    "trace_id": "fc338dd4b503061eba7014165c13682f",
+    "query": "List all departments in the Emagine organizational chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 10:18:41.800381+00:00"
+  },
+  {
+    "trace_id": "fcb982b850b127b294919f1ee179e79e",
+    "query": "Count all employee nodes in the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 10:18:40.630178+00:00"
+  },
+  {
+    "trace_id": "66626e6782a66de72a80a63d7b4821ef",
+    "query": "Top 5 countries by average rate in 2025 ranked highest to lowest",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 10:18:40.276736+00:00"
+  },
+  {
+    "trace_id": "f99cbf58f31a5c4e84491ca9d85da55f",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 10:16:40.087095+00:00"
+  },
+  {
+    "trace_id": "bf24d6b45c5e01bc38bb6f701d5f5baa",
+    "query": "Top 3 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 10:16:19.743426+00:00"
+  },
+  {
+    "trace_id": "0bae8fd465138064fdfe1d26cc7c40a9",
+    "query": "emagine IT consulting company latest news 2025 2026",
+    "tool_sequence": [
+      "web_search",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 10:06:41.567248+00:00"
+  },
+  {
+    "trace_id": "36e43925776ad698bf3fe9fdaedf32cd",
+    "query": "emagine IT consulting company latest news 2025 2026",
+    "tool_sequence": [
+      "web_search",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 10:05:49.421744+00:00"
+  },
+  {
+    "trace_id": "7e840db1aba95e6e021aa5aef29a80b6",
+    "query": "emagine IT consulting company latest news 2025 2026",
+    "tool_sequence": [
+      "web_search",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "HYBRID",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 10:05:05.640141+00:00"
+  },
+  {
+    "trace_id": "87eb11907b8812c8a83698a8ef564879",
+    "query": "Who is the CEO of Emagine and who are their direct reports?",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "mermaid_chart",
+      "emagine_vector_search",
+      "emagine_vector_search",
+      "emagine_graph_search",
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 09:39:00.904088+00:00"
+  },
+  {
+    "trace_id": "61c557a185120e5db51979990a53145f",
+    "query": "Top 5 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "low",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 09:34:56.142587+00:00"
+  },
+  {
+    "trace_id": "517cef5f502af3f26d1488f239c409e4",
+    "query": "Employee names in the org chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_graph_search",
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 09:34:30.533194+00:00"
+  },
+  {
+    "trace_id": "755f0a7c7b9432c451b4d23cc50913de",
+    "query": "Top 3 roles by average rate in 2025",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "medium",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 09:34:30.203972+00:00"
+  },
+  {
+    "trace_id": "56ed6d852143ba24c6bd991863cb8c3d",
+    "query": "List all departments in the emagine organizational chart",
+    "tool_sequence": [
+      "emagine_graph_search",
+      "emagine_vector_search",
+      "emagine_sql_search",
+      "emagine_vector_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 09:34:30.098920+00:00"
+  },
+  {
+    "trace_id": "237294f9a5ea5622dcffd58ae838d210",
+    "query": "Top 5 countries by average rate in 2025, ranked highest to lowest",
+    "tool_sequence": [
+      "emagine_sql_search",
+      "emagine_vector_search",
+      "emagine_graph_search"
+    ],
+    "observed_lane": "INTERNAL",
+    "confidence": "high",
+    "grounding": "",
+    "intent_type": "domain_search",
+    "start_time": "2026-04-16 09:34:06.177456+00:00"
+  }
+]

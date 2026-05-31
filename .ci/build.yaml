@@ -1,0 +1,42 @@
+# Build and push retrieval-agents Docker image
+# Triggers on every push to main. Does NOT deploy — deploy-dev.yaml handles that.
+
+trigger:
+  - main
+
+pool: emagine-scale-set
+
+variables:
+  DOCKER_BUILDKIT: 1
+
+resources:
+  repositories:
+    - repository: common-infrastructure
+      type: git
+      name: common-infrastructure
+
+stages:
+  - stage: Build
+    displayName: 'Build and Push Docker Image'
+    jobs:
+      - job: BuildJob
+        displayName: 'Build and Push'
+        steps:
+          - template: templates/gcp-federated-auth.yml@common-infrastructure
+
+          - template: templates/compute-image-tag.yml@common-infrastructure
+
+          - script: |
+              gcloud auth configure-docker europe-west4-docker.pkg.dev --quiet
+
+              IMAGE="europe-west4-docker.pkg.dev/cicd-pipelines-11547/emagine-docker/retrieval-agents:$(imageTag)"
+
+              echo "Building and pushing Docker image: ${IMAGE}"
+              docker build -t "${IMAGE}" .
+              docker push "${IMAGE}"
+            displayName: 'Build and push Docker image'
+
+          - template: templates/publish-image-artifact.yml@common-infrastructure
+            parameters:
+              imageName: 'retrieval-agents'
+              imageTag: $(imageTag)

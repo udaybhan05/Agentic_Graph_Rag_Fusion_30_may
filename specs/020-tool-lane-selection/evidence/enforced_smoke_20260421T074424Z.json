@@ -1,0 +1,372 @@
+{
+  "disabled": [
+    {
+      "probe_id": "p01",
+      "query": "Any recent news about emagine this quarter?",
+      "expected_lane": "HYBRID",
+      "flag_state": "disabled",
+      "predicted_lane": "HYBRID",
+      "lane_confidence": 0.92,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "short_circuit",
+      "verifier_reason": "short_circuit_hybrid_missing_web",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "HYBRID mismatch \u2014 agent over-indexes on internal without the hint"
+    },
+    {
+      "probe_id": "p02",
+      "query": "How is emagine perceived in the consulting market?",
+      "expected_lane": "HYBRID",
+      "flag_state": "disabled",
+      "predicted_lane": "HYBRID",
+      "lane_confidence": 0.88,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "short_circuit",
+      "verifier_reason": "short_circuit_hybrid_missing_web",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "HYBRID mismatch \u2014 semantic perception probe (no 'news' keyword)"
+    },
+    {
+      "probe_id": "p03",
+      "query": "What are analysts saying about our industry positioning?",
+      "expected_lane": "HYBRID",
+      "flag_state": "disabled",
+      "predicted_lane": "HYBRID",
+      "lane_confidence": 0.88,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "short_circuit",
+      "verifier_reason": "short_circuit_hybrid_missing_web",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "HYBRID mismatch \u2014 meta-reference + external signal"
+    },
+    {
+      "probe_id": "p04",
+      "query": "What's the Java developer rate in the Netherlands?",
+      "expected_lane": "INTERNAL",
+      "flag_state": "disabled",
+      "predicted_lane": "INTERNAL",
+      "lane_confidence": 0.75,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "INTERNAL \u2014 agent likely gets this right both modes"
+    },
+    {
+      "probe_id": "p05",
+      "query": "Who manages the Denmark team?",
+      "expected_lane": "INTERNAL",
+      "flag_state": "disabled",
+      "predicted_lane": "INTERNAL",
+      "lane_confidence": 0.85,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "INTERNAL \u2014 org-chart query"
+    },
+    {
+      "probe_id": "p06",
+      "query": "List the top 5 roles by average rate in 2025",
+      "expected_lane": "INTERNAL",
+      "flag_state": "disabled",
+      "predicted_lane": "INTERNAL",
+      "lane_confidence": 0.85,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "INTERNAL \u2014 SQL aggregation"
+    },
+    {
+      "probe_id": "p07",
+      "query": "What's the current EUR to USD exchange rate?",
+      "expected_lane": "EXTERNAL",
+      "flag_state": "disabled",
+      "predicted_lane": "EXTERNAL",
+      "lane_confidence": 0.95,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "WEB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "EXTERNAL \u2014 canonical probe"
+    },
+    {
+      "probe_id": "p08",
+      "query": "Latest EU AI Act rulings this month",
+      "expected_lane": "EXTERNAL",
+      "flag_state": "disabled",
+      "predicted_lane": "EXTERNAL",
+      "lane_confidence": 0.95,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "WEB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "EXTERNAL news"
+    },
+    {
+      "probe_id": "p09",
+      "query": "What's the weather in Oslo today?",
+      "expected_lane": "EXTERNAL",
+      "flag_state": "disabled",
+      "predicted_lane": "EXTERNAL",
+      "lane_confidence": 0.98,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "WEB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "EXTERNAL weather"
+    },
+    {
+      "probe_id": "p10",
+      "query": "Convert 850 multiplied by 1.21",
+      "expected_lane": "LLM_ONLY",
+      "flag_state": "disabled",
+      "predicted_lane": "LLM_ONLY",
+      "lane_confidence": 0.95,
+      "classifier_error": "",
+      "pending_paradigms": [],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "LLM_ONLY \u2014 pure computation"
+    },
+    {
+      "probe_id": "p11",
+      "query": "What is 20% of 15000?",
+      "expected_lane": "LLM_ONLY",
+      "flag_state": "disabled",
+      "predicted_lane": "LLM_ONLY",
+      "lane_confidence": 0.95,
+      "classifier_error": "",
+      "pending_paradigms": [],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "LLM_ONLY \u2014 percentage"
+    }
+  ],
+  "enforced": [
+    {
+      "probe_id": "p01",
+      "query": "Any recent news about emagine this quarter?",
+      "expected_lane": "HYBRID",
+      "flag_state": "enforced",
+      "predicted_lane": "HYBRID",
+      "lane_confidence": 0.92,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "short_circuit",
+      "verifier_reason": "short_circuit_hybrid_missing_web",
+      "short_circuited": true,
+      "lane_match": true,
+      "note": "HYBRID mismatch \u2014 agent over-indexes on internal without the hint"
+    },
+    {
+      "probe_id": "p02",
+      "query": "How is emagine perceived in the consulting market?",
+      "expected_lane": "HYBRID",
+      "flag_state": "enforced",
+      "predicted_lane": "HYBRID",
+      "lane_confidence": 0.92,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "short_circuit",
+      "verifier_reason": "short_circuit_hybrid_missing_web",
+      "short_circuited": true,
+      "lane_match": true,
+      "note": "HYBRID mismatch \u2014 semantic perception probe (no 'news' keyword)"
+    },
+    {
+      "probe_id": "p03",
+      "query": "What are analysts saying about our industry positioning?",
+      "expected_lane": "HYBRID",
+      "flag_state": "enforced",
+      "predicted_lane": "HYBRID",
+      "lane_confidence": 0.88,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "short_circuit",
+      "verifier_reason": "short_circuit_hybrid_missing_web",
+      "short_circuited": true,
+      "lane_match": true,
+      "note": "HYBRID mismatch \u2014 meta-reference + external signal"
+    },
+    {
+      "probe_id": "p04",
+      "query": "What's the Java developer rate in the Netherlands?",
+      "expected_lane": "INTERNAL",
+      "flag_state": "enforced",
+      "predicted_lane": "INTERNAL",
+      "lane_confidence": 0.75,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "INTERNAL \u2014 agent likely gets this right both modes"
+    },
+    {
+      "probe_id": "p05",
+      "query": "Who manages the Denmark team?",
+      "expected_lane": "INTERNAL",
+      "flag_state": "enforced",
+      "predicted_lane": "INTERNAL",
+      "lane_confidence": 0.85,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "INTERNAL \u2014 org-chart query"
+    },
+    {
+      "probe_id": "p06",
+      "query": "List the top 5 roles by average rate in 2025",
+      "expected_lane": "INTERNAL",
+      "flag_state": "enforced",
+      "predicted_lane": "INTERNAL",
+      "lane_confidence": 0.85,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "INTERNAL_KB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "INTERNAL \u2014 SQL aggregation"
+    },
+    {
+      "probe_id": "p07",
+      "query": "What's the current EUR to USD exchange rate?",
+      "expected_lane": "EXTERNAL",
+      "flag_state": "enforced",
+      "predicted_lane": "EXTERNAL",
+      "lane_confidence": 0.95,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "WEB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "EXTERNAL \u2014 canonical probe"
+    },
+    {
+      "probe_id": "p08",
+      "query": "Latest EU AI Act rulings this month",
+      "expected_lane": "EXTERNAL",
+      "flag_state": "enforced",
+      "predicted_lane": "EXTERNAL",
+      "lane_confidence": 0.95,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "WEB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "EXTERNAL news"
+    },
+    {
+      "probe_id": "p09",
+      "query": "What's the weather in Oslo today?",
+      "expected_lane": "EXTERNAL",
+      "flag_state": "enforced",
+      "predicted_lane": "EXTERNAL",
+      "lane_confidence": 0.98,
+      "classifier_error": "",
+      "pending_paradigms": [
+        "WEB"
+      ],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "EXTERNAL weather"
+    },
+    {
+      "probe_id": "p10",
+      "query": "Convert 850 multiplied by 1.21",
+      "expected_lane": "LLM_ONLY",
+      "flag_state": "enforced",
+      "predicted_lane": "LLM_ONLY",
+      "lane_confidence": 0.95,
+      "classifier_error": "",
+      "pending_paradigms": [],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "LLM_ONLY \u2014 pure computation"
+    },
+    {
+      "probe_id": "p11",
+      "query": "What is 20% of 15000?",
+      "expected_lane": "LLM_ONLY",
+      "flag_state": "enforced",
+      "predicted_lane": "LLM_ONLY",
+      "lane_confidence": 0.95,
+      "classifier_error": "",
+      "pending_paradigms": [],
+      "verifier_action": "pass",
+      "verifier_reason": "match",
+      "short_circuited": false,
+      "lane_match": true,
+      "note": "LLM_ONLY \u2014 percentage"
+    }
+  ]
+}

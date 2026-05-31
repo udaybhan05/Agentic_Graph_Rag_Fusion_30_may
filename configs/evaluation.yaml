@@ -1,0 +1,140 @@
+# Evaluation Pipeline Configuration
+# Used by evaluation scripts and model comparison workflow
+
+# =============================================================================
+# Pipeline Settings (core evaluation behavior)
+# =============================================================================
+pipeline:
+  # LLM model for evaluators (LiteLLM format)
+  model: "vertex_ai/gemini-2.5-flash"
+  # Embedding model for AnswerRelevancy metric
+  embedding_model: "vertex_ai/gemini-embedding-001"
+  # Embedding dimensions
+  embedding_dimensions: 1536
+  # Temperature for evaluation LLMs (0.0 = deterministic, recommended for evals)
+  temperature: 0.0
+  # Max concurrent evaluations
+  concurrency: 10
+  # Per-evaluation timeout in seconds
+  timeout_seconds: 120
+
+  # Retry configuration for transient failures
+  retry:
+    max_attempts: 3
+    initial_interval_seconds: 1.0
+    backoff_factor: 2.0
+    max_interval_seconds: 30.0
+    jitter: true
+
+  # Trace fetcher configuration for filtering and pagination
+  trace_fetcher:
+    default_limit: 1000
+    page_size: 100
+    min_answer_length: 10
+    required_span_kinds: []
+    exclude_status: ["ERROR"]
+    health_check_patterns: ["ping", "health", "healthcheck", "status"]
+
+# =============================================================================
+# GCS Integration (Google Cloud Storage)
+# =============================================================================
+gcs:
+  # GCS bucket name
+  bucket: ""
+  # GCS prefix for source documents (PDFs)
+  documents_prefix: "raw_evaluation_data/"
+  # GCS prefix for comparison reports
+  reports_prefix: "evaluation/reports/"
+  # Local directory for downloaded documents
+  local_documents_path: "data/documents"
+  # Local directory for generated reports
+  local_reports_path: "data/reports"
+
+# =============================================================================
+# Dataset Configuration
+# =============================================================================
+dataset:
+  # Naming pattern for Phoenix datasets ({date} replaced with YYYY-MM-DD)
+  default_name_pattern: "gold-dataset-{date}"
+  # Target number of samples in gold dataset
+  target_samples: 100
+  # Quality threshold for LLM curation (0.0-1.0)
+  quality_threshold: 0.6
+
+# =============================================================================
+# Model Comparison
+# =============================================================================
+models:
+  # Generation models to compare (LiteLLM format)
+  generation:
+    - "vertex_ai/gemini-2.5-flash"
+    - "vertex_ai/gemini-2.5-pro"
+  # Judge model for evaluation (stays consistent across comparisons)
+  judge: "vertex_ai/gemini-2.5-pro"
+
+# =============================================================================
+# Evaluation Metrics
+# =============================================================================
+metrics:
+  # RAGAS metrics to compute
+  ragas:
+    - "faithfulness"
+    - "answer_relevancy"
+  # Phoenix evaluators to use
+  phoenix:
+    - "hallucination"
+    - "qa"
+    - "relevance"
+
+# =============================================================================
+# Report Generation
+# =============================================================================
+report:
+  # Include detailed per-sample results in report
+  include_samples: true
+  # Maximum samples to show in detailed section
+  max_sample_display: 20
+  # Include recommendations section
+  include_recommendations: true
+
+# =============================================================================
+# Evaluation Project Name (Phoenix project for eval spans)
+# =============================================================================
+eval_project_name: "retrieval-agent-eval"
+
+# =============================================================================
+# Agentic Acceptance Gates (quality + latency)
+# =============================================================================
+acceptance_gates:
+  # Golden suite minimum pass ratio (0-1)
+  golden_pass_ratio_min: 1.0
+  # LRA-only p95 latency cap in milliseconds.
+  # Production target with GPU-accelerated inference: 15000ms.
+  # Local CPU-only inference (ENABLE_CUDA=0) expect 30000-50000ms.
+  # Default (360000ms / 6min) tolerates CI environments with cold Cloud Run
+  # starts and the full agentic graph (gate + agent + tools + reflect + judge).
+  # Tighten in prod via env override to catch real regressions:
+  #   ACCEPTANCE__LRA_P95_LATENCY_MS_MAX=15000   # prod (GPU)
+  #   ACCEPTANCE__LRA_P95_LATENCY_MS_MAX=50000   # local CPU
+  lra_p95_latency_ms_max: 360000
+  # Percentage of LRA responses with confidence != unavailable
+  confidence_coverage_min: 0.8
+
+# =============================================================================
+# Online Evaluation (per-query background scoring)
+# =============================================================================
+# Fire-and-forget evaluation triggered after each query (sync + copilot).
+# Override via env vars: ONLINE_EVAL__ENABLED=true, ONLINE_EVAL__SAMPLE_RATE=0.5
+online_eval:
+  enabled: true
+  sample_rate: 1.0
+  concurrency: 3
+  model: "vertex_ai/gemini-2.5-pro" # Empty = inherit from pipeline.model
+  # Pre-filter evaluators whose required_fields cannot be satisfied by
+  # the sample (e.g. context-required evaluators on no-tool turns).
+  # Coverage stats correctly classify those as ``not_applicable`` and
+  # the dashboard mean is no longer biased toward eligible-only
+  # evaluators. K8s caught ~28 ``Missing required fields:
+  # ['retrieved_contexts']`` skip warnings/24h on no-tool turns —
+  # purely cosmetic but masks real issues in log review.
+  gate_by_required_fields: true

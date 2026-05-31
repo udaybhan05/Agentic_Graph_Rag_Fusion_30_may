@@ -1,0 +1,19 @@
+# =============================================================================
+# Budget Configuration (Per-User Cost Tracking)
+# =============================================================================
+# Role-based monthly budget limits for cost tracking.
+# Budget is informational only — no enforcement / request blocking.
+#
+# Env var overrides:
+#   BUDGETS__ENABLED=false
+#   BUDGETS__DEFAULT_MONTHLY_LIMIT_USD=50
+#   BUDGETS__ROLES__ANALYST__MONTHLY_LIMIT_USD=100
+
+budgets:
+  enabled: true
+  # Applied when the caller's role is not listed in the roles map below.
+  default_monthly_limit_usd: 25.00
+  roles:
+    analyst: { monthly_limit_usd: 50.00 }
+    manager: { monthly_limit_usd: 200.00 }
+    admin: { monthly_limit_usd: null }      # unlimited

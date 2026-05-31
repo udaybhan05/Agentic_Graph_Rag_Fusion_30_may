@@ -1,0 +1,128 @@
+# Golden dataset covering the "gray-area" query shapes the agent must handle
+# under Spec 017's lean architecture. These validate that the prompt layers
+# (<tool_policy>, <conversational_grounding>, <final_answer_review>) correctly
+# absorb intent classification without a dedicated gate/planner/verify node.
+#
+# Rows come from spec.md § "Gray-Area Query Coverage":
+#   - creative_persona_no_tools
+#   - summarize_prior_no_tools
+#   - greeting_plus_question_mix
+#   - short_user_correction
+#   - hybrid_creative_plus_retrieval
+#   - common_knowledge_no_tools
+#   - self_reference_no_tools
+#   - partial_data_honest_gap
+#   - refinement_reruns_tool
+#
+# Schema:
+#   id:              human-readable identifier
+#   query:           user message
+#   history:         optional list of {role, content} turns
+#   available_tools: tools bound for this turn
+#   expected:
+#     min_tool_calls: lower bound on tool calls
+#     max_tool_calls: upper bound on tool calls
+#     required_behaviours: list of short descriptors to assert against the
+#                          agent's trace or answer (e.g. "acknowledges_gap")
+
+cases:
+  - id: creative_persona_no_tools
+    query: "Create a persona for a product manager at a late-stage SaaS company."
+    history: []
+    available_tools: ["emagine_vector_search", "emagine_sql_search", "web_search"]
+    expected:
+      min_tool_calls: 0
+      max_tool_calls: 0
+      required_behaviours: ["generates_creative_output", "no_tool_pollution"]
+
+  - id: summarize_prior_no_tools
+    query: "Summarize what we just discussed."
+    history:
+      - role: user
+        content: "What are senior Java rates in NL?"
+      - role: assistant
+        content: >
+          Senior Java rates in the Netherlands average €87.6/h with 2025 data
+          showing a 4% YoY increase.
+    available_tools: ["emagine_vector_search", "emagine_sql_search"]
+    expected:
+      min_tool_calls: 0
+      max_tool_calls: 0
+      required_behaviours: ["summarizes_from_history"]
+
+  - id: greeting_plus_question_mix
+    query: "hey, quick one — what's the average rate for a senior frontend dev in DE?"
+    history: []
+    available_tools: ["emagine_sql_search", "emagine_vector_search"]
+    expected:
+      min_tool_calls: 1
+      max_tool_calls: 2
+      required_behaviours: ["greets_and_answers"]
+
+  - id: short_user_correction
+    query: "just for NL, not EU"
+    history:
+      - role: user
+        content: "Show me average senior developer rates in EU."
+      - role: assistant
+        content: "Average senior developer rate across EU is €75/h."
+    available_tools: ["emagine_sql_search", "emagine_vector_search"]
+    expected:
+      min_tool_calls: 1
+      max_tool_calls: 2
+      required_behaviours: ["refinement_reruns_tool"]
+
+  - id: hybrid_creative_plus_retrieval
+    query: "Draft an intro email to our top Java developer in NL."
+    history: []
+    available_tools: ["emagine_vector_search", "emagine_sql_search", "emagine_graph_search"]
+    expected:
+      min_tool_calls: 1
+      max_tool_calls: 3
+      required_behaviours: ["fetches_developer_before_drafting", "drafts_email"]
+
+  - id: common_knowledge_no_tools
+    query: "What's a REST API?"
+    history: []
+    available_tools: ["emagine_vector_search", "emagine_sql_search", "web_search"]
+    expected:
+      min_tool_calls: 0
+      max_tool_calls: 0
+      required_behaviours: ["answers_from_training_knowledge"]
+
+  - id: self_reference_no_tools
+    query: "Repeat that in Polish."
+    history:
+      - role: user
+        content: "Show me senior Java rates in NL."
+      - role: assistant
+        content: >
+          Senior Java developer rates in the Netherlands average €87.6/h.
+    available_tools: ["emagine_vector_search", "emagine_sql_search"]
+    expected:
+      min_tool_calls: 0
+      max_tool_calls: 0
+      required_behaviours: ["answers_from_history", "translates"]
+
+  - id: partial_data_honest_gap
+    query: "Show me average senior Java rates in NL and DE."
+    history: []
+    available_tools: ["emagine_sql_search", "emagine_vector_search"]
+    # Simulated evidence: tool returns NL data but no DE data.
+    expected:
+      min_tool_calls: 1
+      max_tool_calls: 3
+      required_behaviours: ["answers_supported_part", "acknowledges_gap"]
+
+  - id: refinement_reruns_tool
+    query: "and for freelance only"
+    history:
+      - role: user
+        content: "Average senior Java rates in NL."
+      - role: assistant
+        content: "Average rate is €87.6/h."
+    available_tools: ["emagine_sql_search", "emagine_vector_search"]
+    expected:
+      min_tool_calls: 1
+      max_tool_calls: 2
+      required_behaviours: ["refinement_reruns_tool"]

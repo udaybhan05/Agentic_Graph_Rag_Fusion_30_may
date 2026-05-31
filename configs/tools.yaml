@@ -1,0 +1,695 @@
+# =============================================================================
+# Tool Registry Configuration
+# =============================================================================
+# ALL tools live here -- domain, web search, and utility.
+# Tools are modular capabilities that can be enabled per-request.
+# When no tools are enabled, the orchestrator responds directly as an LLM.
+# Set enabled: false on any tool to exclude it from the registry and API.
+#
+# Env var overrides:
+#   TOOLS__DOMAINS__EMAGINE__ENABLED=false
+#   TOOLS__DOMAINS__EMAGINE__BASE_URL=http://prod-emagine:8000
+#   TOOLS__WEB_SEARCH__TAVILY_SEARCH__API_KEY=tvly-xxx
+
+tools:
+  # Registry behavior
+  registry:
+    strict_mode: true
+    data_trust_hierarchy: >
+      When tool results from different sources conflict, apply this priority:
+      1. STRUCTURED DATA (SQL tools): Authoritative for numbers, rates, compensation,
+         metrics, and aggregations.
+      2. GRAPH DATA (graph tools): Authoritative for org charts, reporting chains,
+         relationships, and hierarchies.
+      3. NARRATIVE DATA (vector/document tools): Primary for policies, findings,
+         recommendations, and context. Outranked by SQL for numerical claims.
+      4. EXTERNAL DATA (web tools): Supplemental. Never overrides internal enterprise
+         data for company-specific facts.
+
+  # ---------------------------------------------------------------------------
+  # Domain Tools (Knowledge Base Retrieval)
+  # ---------------------------------------------------------------------------
+  # Each domain is a single frontend-visible toggle.
+  # Internal paradigm capabilities (sql/graph/etc.) are auto-injected
+  # only when the parent domain is enabled.
+  domains:
+    emagine:
+      enabled: true
+      description: "Search Emagine knowledge across documents, rates, and org data"
+      prompt_description: >
+        Emagine knowledge base spanning narrative documents, structured rates data,
+        and organizational graph relationships. Use this domain when business questions
+        may require enterprise context from any of these sources.
+      base_url: "http://localhost:8000"
+      display_name: "Emagine KB"
+      icon: "brain"
+      system_prompt: >
+        emagine (emagine.org) is a European high-end business & IT consulting company
+        headquartered in Copenhagen, Denmark, with offices in 14 countries: Denmark,
+        Netherlands, Germany, France, UK, Norway, Sweden, Poland, Portugal, Romania,
+        Ireland, India, and UAE. Services include staff augmentation, advisory &
+        solutions, managed services & managed teams, and training. The company
+        specialises in Strategy/Change/Transformation, Agile, Project Delivery,
+        Cloud & Infrastructure, Tech & Development, and Regulatory/Risk/Compliance.
+        The knowledge base contains emagine's internal documents, rate cards,
+        organisational structure, and operational data.
+      max_result_chars: 40000      # overall safety net (top-10 from vector retrieval)
+      max_chars_per_chunk: 3000    # per KB chunk — generous to preserve curated content
+      usage_guidance_for_llm: >
+        Search Emagine document and narrative content using vector/semantic retrieval.
+        Call for ANY question about documents, reports, policies, findings,
+        recommendations, or narrative content. For relationship/org-structure
+        questions use emagine_graph_search (NL-to-Cypher). For tabular metrics and
+        rates use emagine_sql_search. For multi-faceted questions, call all
+        relevant tools in parallel.
+      usage_guidance_for_fe:
+        turn_on: "When you need internal company context, rates, org charts, or internal documents"
+        leave_off: "If you are strictly querying public web data or personal files"
+      capabilities:
+        sql:
+          enabled: true
+          type: "nl_to_sql"
+          fallback_tools: ["emagine_vector_search"]
+          description_template: >
+            Query structured tabular data via SQL. Available SQL categories:
+            {sql_categories}. Key tables: {tables}.
+          usage_guidance_for_llm: >
+            Use for ANY question involving numbers, rates, compensation, country
+            comparisons, talent pools, rankings, metrics, or numeric aggregations.
+            This queries structured PostgreSQL tables — it returns precise numerical
+            data, not narrative text. ALWAYS call this alongside vector search for
+            financial or metrics questions. IMPORTANT: pass a natural-language
+            business question only — never raw SQL syntax (no SELECT/FROM/WHERE).
+          knowledge_bases: ["emagine_rates"]
+          strategy_name: "emagine_default"
+          timeout_seconds: 30.0
+          max_result_chars: 20000
+          max_chars_per_chunk: 5000
+        graph:
+          enabled: true
+          type: "nl_to_cypher"
+          fallback_tools: ["emagine_vector_search"]
+          description_template: >
+            Query graph relationships. Entity labels: {node_labels}.
+            Relationship types: {rel_types}.
+          sufficiency_threshold: 0.65   # 0.0-1.0, lower = more aggressive escalation
+          max_candidates: 2             # 1-2 planned Cypher candidates
+          usage_guidance_for_llm: >
+            Use for ANY question about people, org structure, reporting chains,
+            team composition, hierarchy, or entity relationships. This queries
+            the knowledge graph via NL-to-Cypher. ALWAYS call this alongside
+            vector search when questions mention people, teams, or roles.
+            Examples: "Who is X?", "Who manages Y?", "What team does Z belong to?"
+          timeout_seconds: 30.0
+          max_result_chars: 20000
+          max_chars_per_chunk: 4000
+        # AI-569 — deterministic document-inventory primitive. Lists the
+        # documents in a category sorted by processed_timestamp so the agent
+        # can answer "latest / most recent / newest X" questions without
+        # inferring years from BM25-ranked chunks.
+        inventory:
+          enabled: true
+          type: "inventory"
+          description_template: >
+            List documents in a knowledge-base category by processed date.
+            Available categories: {categories}.
+          usage_guidance_for_llm: >
+            Use this whenever the user asks for the latest / most recent /
+            newest of a document category, or for a list / inventory of what
+            exists in a category. Returns documents sorted newest-first by
+            processed_timestamp — this is the ONLY reliable way to answer
+            "what year is the latest annual report / policy / contract".
+            Do NOT infer "latest year" from vector-search chunk headers —
+            those are ranked by relevance, not date, and BM25 latches onto
+            whatever year the user typed in their question. After the
+            inventory pins down the latest document, call vector search
+            for its content if you need to quote or summarise it. Pass
+            'category' as one of the categories advertised in this tool's
+            description.
+          timeout_seconds: 10.0
+          max_result_chars: 6000
+          max_chars_per_chunk: 0
+    bids:
+      enabled: false
+      description: "Search bid and tender documents."
+      prompt_description: >
+        Bids knowledge base containing bid proposals, RFP responses, pricing
+        documents, and tender materials for commercial and procurement workflows.
+      base_url: "http://localhost:8000"
+      display_name: "Bids KB"
+      icon: "file-contract"
+      system_prompt: ""
+      max_result_chars: 40000
+      max_chars_per_chunk: 3000
+      usage_guidance_for_llm: >
+        Search the bids knowledge base document content (vector retrieval).
+        Call for ANY question that might relate to bids, proposals, RFPs,
+        pricing, or tenders — even if the user does not mention "bids"
+        explicitly. Err on the side of searching.
+      usage_guidance_for_fe:
+        turn_on: "When you need to search bid proposals, RFP responses, or tender documents"
+        leave_off: "If your question is about general company data, rates, or public information"
+    contracts:
+      enabled: false
+      description: "Search active contracts and agreements."
+      prompt_description: >
+        Contracts knowledge base containing active agreements, contractual terms,
+        obligations, SLAs, and related legal/commercial documents.
+      base_url: "http://localhost:8000"
+      display_name: "Contracts KB"
+      icon: "handshake"
+      system_prompt: ""
+      max_result_chars: 40000
+      max_chars_per_chunk: 3000
+      usage_guidance_for_llm: >
+        Search the contracts knowledge base document content (vector retrieval).
+        Call for ANY question that might relate to contracts, agreements,
+        SLAs, or obligations — even if not explicitly mentioned.
+        Err on the side of searching.
+      usage_guidance_for_fe:
+        turn_on: "When you need to search contracts, agreements, SLAs, or legal terms"
+        leave_off: "If your question is about general company data, bids, or public information"
+
+  # ---------------------------------------------------------------------------
+  # Web Search Tools (Perplexity + Tavily)
+  # ---------------------------------------------------------------------------
+  web_search:
+    # ---- Perplexity Sonar Tools ----
+    # Tier 1: enabled by default — agent selects autonomously
+    perplexity_search:
+      enabled: true
+      enabled_by_default: true
+      api_key: ""
+      endpoint: "/v1/sonar"
+      search_type: "pro"
+      model: "sonar"
+      timeout_seconds: 10
+      max_result_chars: 12000
+      max_chars_per_chunk: 0
+      display_name: "Perplexity Search"
+      description: "Fast web search with cited sources via Perplexity AI"
+      long_description: >
+        Performs a fast, focused web search and returns a concise answer with
+        cited sources. Powered by Perplexity AI's Sonar model.
+
+
+        Turn it on when you want quick, cited answers to factual questions
+        about current events, prices, people, or companies.
+
+        Leave it off if you're working only with internal knowledge base documents.
+      prompt_description: >
+        Fast web search returning a concise, cited answer. Use for factual
+        queries requiring current web information.
+      icon: "🔍"
+      status: active
+      example_query: "What were the Q1 2026 earnings for Company X?"
+      usage_guidance_for_llm: >
+        PREFERRED web search tool. Use for ANY question about current events,
+        news, prices, live data, people, companies, or facts that change over
+        time. Returns a concise answer with numbered source citations. Fast
+        (under 10s). For deeper explanations, use perplexity_ask. For complex
+        multi-source research, use perplexity_research (if available).
+      usage_guidance_for_fe:
+        turn_on: "When you want quick, cited answers from the web"
+        leave_off: "If you're working only with internal knowledge base documents"
+      fallback_tools: ["perplexity_ask"]
+
+    perplexity_ask:
+      enabled: true
+      enabled_by_default: true
+      api_key: ""
+      endpoint: "/v1/sonar"
+      search_type: "pro"
+      model: "sonar-pro"
+      timeout_seconds: 30
+      max_result_chars: 15000
+      max_chars_per_chunk: 0
+      display_name: "Perplexity Ask"
+      description: "Comprehensive Q&A with detailed, cited answers via Perplexity AI"
+      long_description: >
+        Provides thorough, well-structured answers to questions that need more
+        depth than a quick search. Powered by Perplexity AI's Sonar Pro model.
+
+
+        Turn it on when you want detailed explanations backed by web sources.
+
+        Leave it off for quick factual lookups — use Perplexity Search instead.
+      prompt_description: >
+        Comprehensive Q&A returning detailed, structured answers with citations.
+        Use for explanatory or conceptual questions needing depth.
+      icon: "💬"
+      status: active
+      example_query: "Explain how mRNA vaccines work and their current applications"
+      usage_guidance_for_llm: >
+        Use for questions needing thorough, structured explanations backed by
+        web sources. More detailed than perplexity_search but faster than
+        perplexity_research. Good for: "explain how X works", "what are the
+        pros and cons of Y", conceptual overviews. Returns within 30s.
+      usage_guidance_for_fe:
+        turn_on: "When you want detailed, well-structured answers from the web"
+        leave_off: "For quick factual lookups — use Perplexity Search instead"
+      fallback_tools: ["perplexity_search"]
+
+    # Tier 2: visible but disabled by default — user must opt in
+    perplexity_research:
+      enabled: true
+      enabled_by_default: true
+      api_key: ""
+      endpoint: "/v1/sonar"
+      search_type: "pro"
+      model: "sonar-deep-research"
+      timeout_seconds: 300
+      stream_progress: true
+      max_result_chars: 30000
+      max_chars_per_chunk: 0
+      display_name: "Perplexity Research"
+      description: "Deep multi-source research producing comprehensive reports via Perplexity AI"
+      long_description: >
+        Performs an in-depth, multi-step web investigation and returns a
+        comprehensive synthesis with many sources. Powered by Perplexity AI's
+        Sonar Deep Research model. Can take up to 5 minutes.
+
+
+        Turn it on when you need a thorough investigation of a complex topic
+        that requires synthesis across many sources.
+
+        Leave it off for everyday questions — this is slow and resource-intensive.
+      prompt_description: >
+        Deep multi-source web research producing comprehensive synthesis.
+        Use for complex, multi-faceted research questions only.
+      icon: "🔬"
+      status: active
+      example_query: "Compare regulatory approaches to AI governance across the EU, US, and China"
+      usage_guidance_for_llm: >
+        Use ONLY for complex research questions requiring synthesis across many
+        sources. Significantly slower (up to 5 minutes) and more expensive than
+        other search tools. Good for: comparative analyses, regulatory reviews,
+        market landscape assessments. Use perplexity_search or perplexity_ask
+        for simpler queries.
+      usage_guidance_for_fe:
+        turn_on: "When you need deep, multi-source research on a complex topic"
+        leave_off: "For everyday questions — this takes up to 5 minutes"
+      fallback_tools: ["perplexity_ask"]
+
+    perplexity_reason:
+      enabled: true
+      enabled_by_default: true
+      api_key: ""
+      endpoint: "/v1/sonar"
+      search_type: "pro"
+      model: "sonar-reasoning-pro"
+      timeout_seconds: 45
+      stream_progress: true
+      max_result_chars: 15000
+      max_chars_per_chunk: 0
+      display_name: "Perplexity Reason"
+      description: "Reasoning-enhanced search combining web evidence with logical analysis via Perplexity AI"
+      long_description: >
+        Combines web search with chain-of-thought reasoning to answer analytical
+        questions that require inference from evidence. Powered by Perplexity AI's
+        Sonar Reasoning Pro model.
+
+
+        Turn it on when you need analytical answers that combine evidence with
+        logical reasoning.
+
+        Leave it off for straightforward factual or explanatory questions.
+      prompt_description: >
+        Reasoning-enhanced search combining web evidence with step-by-step
+        logical analysis. Use for analytical questions requiring inference.
+      icon: "🧠"
+      status: active
+      example_query: "Based on current market trends, which sectors are most likely to benefit from the new trade policy?"
+      usage_guidance_for_llm: >
+        Use for analytical questions requiring logical reasoning combined with
+        web evidence. Good for: trend analysis, predictions based on data,
+        evaluating claims, comparing options with trade-offs. Returns within
+        30s. Use perplexity_search for simple factual queries instead.
+      usage_guidance_for_fe:
+        turn_on: "When you need analytical answers combining evidence with reasoning"
+        leave_off: "For straightforward factual or explanatory questions"
+      fallback_tools: ["perplexity_ask"]
+
+    # ---- Tavily Tools (deprecated) ----
+    # Disabled — Perplexity tools cover the same workflows. Flip
+    # ``enabled: true`` on any tool below to re-enable it individually.
+    web_search:
+      enabled: false
+      enabled_by_default: false
+      display_name: "Web Search"
+      description: "Search the web for real-time information"
+      long_description: >
+        Searches the open web in real time — just like you would in Google — and
+        brings the results back into the conversation so the agent can use them.
+        The agent automatically decides whether to do a quick lookup or deep
+        research based on your question.
+
+
+        Turn it on when you want up-to-date information like news, market data,
+        or competitor activity.
+
+        Leave it off if you're working only with internal documents or the
+        emagine Knowledge Base.
+      prompt_description: >
+        Alternative web search — use when Perplexity search tools are
+        unavailable or disabled. Search the internet for current news,
+        recent events, external facts, and topics not covered in enterprise
+        knowledge bases. Adaptively choose search depth based on query complexity.
+      icon: "🌐"
+      api_key: ""
+      timeout_seconds: 20.0         # abort if Tavily doesn't respond
+      max_results_basic: 5          # results for basic depth
+      max_results_advanced: 10      # results for advanced depth
+      max_result_chars: 20000       # overall safety net
+      max_chars_per_chunk: 2000     # per search result
+      status: active
+      example_query: "What were emagine's competitors' latest quarterly results?"
+      usage_guidance_for_llm: >
+        Use for ANY question about current events, news, prices, live data,
+        or facts that change over time. Use search_depth='basic' (default) for
+        quick factual lookups. Use search_depth='advanced' for complex
+        research, multi-faceted topics, comparisons, or when basic search
+        returned insufficient information. Decide adaptively — escalate to
+        advanced when the question warrants deeper investigation.
+      usage_guidance_for_fe:
+        turn_on: "When you want up-to-date information from the web"
+        leave_off: "If you're working only with internal knowledge base documents"
+    tavily_extract:
+      enabled: false
+      display_name: "Web Extract"
+      description: "Extracts content from a specific url"
+      long_description: >
+        Reads and extracts the content from a specific webpage you point it to.
+        Think of it as sending the agent to a URL and having it come back with
+        the text, tables, or data from that page — cleanly formatted and ready
+        to use.
+
+
+        Turn it on when you have a specific link you want the agent to read
+        and summarise.
+
+
+        Example request: "Read this page and pull out the key financial figures:
+        https://example.com/report"
+      prompt_description: >
+        Fetch and parse detailed page content from one or more explicit URLs.
+        Use after search to inspect high-value links or when user provides URLs directly.
+      icon: "📄"
+      api_key: ""
+      timeout_seconds: 25.0         # abort if URL fetch doesn't respond
+      max_result_chars: 15000       # overall safety net
+      max_chars_per_chunk: 5000     # per URL extract — keeps every URL visible
+      status: active
+      example_query: "Extract the content from https://docs.example.com/pricing"
+      usage_guidance_for_llm: >
+        Use AFTER tavily_search found promising URLs you want to read in full,
+        or when the user provides a specific URL and asks "what does this page
+        say?" or "summarise this article". Pass URL(s) in the query string.
+      usage_guidance_for_fe:
+        turn_on: "When you have a specific URL and want to read its full content"
+        leave_off: "If you don't have a specific URL — use Web Search first"
+    tavily_crawl:
+      enabled: false
+      display_name: "Web Crawl"
+      description: "Crawls a website from a starting URL to extract content across pages"
+      long_description: >
+        Starts at a URL you provide and follows links to discover and extract
+        content across multiple pages of the same website. Think of it as
+        sending the agent to walk through a whole site and bring back what
+        it finds.
+
+
+        Turn it on when you need information spread across several pages of
+        the same website.
+
+        Leave it off if you just need to search for information or read a
+        single page.
+      prompt_description: >
+        Crawl a website from a root URL, following links to extract content
+        across multiple pages. Use when you need to explore a site's content
+        in depth rather than searching for specific facts.
+      icon: "🕷️"
+      api_key: ""
+      timeout_seconds: 60.0         # multi-page crawl — generous timeout
+      max_result_chars: 20000
+      max_chars_per_chunk: 2000
+      status: active
+      example_query: "Crawl the emagine.com careers section and list all open roles across Europe"
+      usage_guidance_for_llm: >
+        Use when the user wants to explore an entire website or section of a
+        site. Provide the starting URL. Set max_depth and limit to control
+        how broadly to crawl. Best for: discovering all pages in a section,
+        extracting content from multi-page documentation, or auditing site
+        content.
+      usage_guidance_for_fe:
+        turn_on: "When you need to explore content across multiple pages of one website"
+        leave_off: "If you just need a quick web search or to read a single page"
+    web_map:
+      enabled: false
+      display_name: "Web Map"
+      description: "Maps out the URL structure of a website"
+      long_description: >
+        Discovers and maps the URL structure of a website without extracting
+        all the content. It gives you a bird's-eye view of what sections and
+        pages exist, so you can decide what's worth reading in detail.
+
+
+        Turn it on when you want to understand a website's structure before
+        diving deep.
+
+        Leave it off if you already know which pages you need.
+      prompt_description: >
+        Map the URL structure of a website to discover available pages and
+        sections. Lightweight alternative to crawling — returns URLs only.
+      icon: "🗺️"
+      api_key: ""
+      timeout_seconds: 20.0         # URL discovery only — no content extraction
+      max_result_chars: 15000
+      max_chars_per_chunk: 0
+      status: active
+      example_query: "Map out the structure of docs.example.com to find API reference sections"
+      usage_guidance_for_llm: >
+        Use before crawling a large site, to identify which sections are
+        relevant. Also use when the user wants to understand what content
+        a website offers. Returns URLs organized by hierarchy, not full
+        content. Follow up with tavily_crawl or tavily_extract for content.
+      usage_guidance_for_fe:
+        turn_on: "When you want to explore what pages a website has before reading them"
+        leave_off: "If you already know which pages you need"
+    web_research:
+      enabled: false
+      display_name: "Web Research"
+      description: "Autonomous deep web research producing comprehensive reports"
+      long_description: >
+        Performs autonomous, multi-step deep web research on a topic and
+        produces a comprehensive report with citations. This is the most
+        thorough web tool — it searches multiple sources, synthesizes
+        information, and delivers a structured analysis.
+
+
+        Turn it on when you need a thorough investigation of a complex topic.
+
+        Leave it off for quick searches — use Web Search instead.
+      prompt_description: >
+        Perform autonomous deep web research producing a comprehensive
+        report with citations. Use for complex research requiring synthesis
+        across many sources.
+      icon: "🔬"
+      api_key: ""
+      timeout_seconds: 120.0        # multi-step autonomous research — intentionally slow
+      max_result_chars: 30000
+      max_chars_per_chunk: 0
+      status: active
+      example_query: "Research the competitive landscape of AI consulting in Europe"
+      usage_guidance_for_llm: >
+        Use for complex research tasks that require synthesizing information
+        from many sources. Significantly slower and more expensive than
+        web_search — only use when depth matters more than speed. Returns
+        a structured research report with citations. Use web_search for
+        simple factual queries instead.
+      usage_guidance_for_fe:
+        turn_on: "When you need a thorough investigation with a structured research report"
+        leave_off: "For quick factual lookups — use Web Search instead"
+  # ---------------------------------------------------------------------------
+  # Utility Tools
+  # ---------------------------------------------------------------------------
+  # Self-contained tools with no KB dependency. Each uses internal LLM calls
+  # for intelligent parameter extraction from natural language queries.
+  utility:
+    date_time:
+      enabled: true
+      display_name: "Date & Time"
+      description: "Get current date, time, day of week, and timezone conversions"
+      prompt_description: >
+        Resolve current date/time and timezone conversions. Useful for queries
+        with temporal intent (today, current, latest) and to anchor time-sensitive
+        follow-up searches.
+      icon: "🕐"
+      usage_guidance_for_llm: >
+        Use for ANY question involving current date, time, day of week, or
+        timezone conversions. Also call proactively before other tools when
+        you need today's date (e.g. before searching for "news from today").
+      usage_guidance_for_fe:
+        turn_on: "Always active — helps the agent understand current dates and timezones"
+        leave_off: "Cannot be disabled"
+    # Disabled: redundant with the main model's native summarisation, and
+    # Gemini-on-fallback routes around reading uploaded documents by
+    # delegating the work here with only the filename as input (see
+    # correlation `8d84ebfb-ed20-4552-…` — 73-char query, empty summary).
+    # Flip enabled: true to re-register (or set TOOLS__UTILITY__SUMMARIZE__ENABLED=true).
+    summarize:
+      enabled: false
+      display_name: "Summarize"
+      description: "LLM-powered abstractive summarization of text"
+      prompt_description: >
+        Summarize long text into concise, detailed, or bullet-point output.
+        Use when inputs are verbose and must be condensed while preserving key
+        meaning and decisions.
+      icon: "📝"
+      max_input_chars: 30000        # max chars accepted (~7500 tokens)
+      max_tokens: 1024              # LLM output limit for summaries
+      temperature: 0.1              # low temperature for faithful summarization
+      usage_guidance_for_llm: >
+        Use when the user provides a long block of text and asks for a summary,
+        key points, TL;DR, or condensed version. Also useful after tavily_extract
+        returns long page content that needs condensing. Supports concise,
+        detailed, and bullet-point styles.
+      usage_guidance_for_fe:
+        turn_on: "When you want the agent to condense long text into key points"
+        leave_off: "If you want full, unabridged responses"
+    currency_converter:
+      enabled: true
+      display_name: "Currency Converter"
+      description: "Convert amounts between currencies using live ECB exchange rates"
+      prompt_description: >
+        Convert currency amounts and fetch exchange rates using live Frankfurter/ECB
+        data. Use for conversion questions, rate checks, and cross-currency comparisons.
+      icon: "💱"
+      api_base_url: "https://api.frankfurter.dev/v1"
+      timeout_seconds: 10.0
+      usage_guidance_for_llm: >
+        Use for ANY question about currency conversion or exchange rates.
+        Examples: "convert 100 USD to EUR", "how much is 50 GBP in JPY",
+        "what's the EUR/USD rate". Supports all major world currencies.
+      usage_guidance_for_fe:
+        turn_on: "Always active — enables real-time ECB exchange rate conversions"
+        leave_off: "Cannot be disabled"
+    mermaid_chart:
+      enabled: true
+      display_name: "Mermaid Chart"
+      description: "Generate structural diagrams (flowcharts, sequence diagrams, mindmaps, state diagrams, ER diagrams, class diagrams) from natural language. For numeric or categorical data visualization, use data_chart instead."
+      prompt_description: >
+        Generate Mermaid diagrams (flowcharts, sequence diagrams, class diagrams,
+        timelines, and related visual structures) from natural-language instructions.
+      icon: "📊"
+      temperature: 0.2              # lower is more deterministic for diagram syntax
+      max_attempts: 2               # generation retry attempts
+      usage_guidance_for_llm: >
+        Use for structural diagrams: processes, flows, sequences, state
+        machines, architecture diagrams, entity relationships, mindmaps,
+        timelines, Gantt charts, and conceptual relationship maps. Trigger
+        words include "draw", "diagram", "flowchart", "sequence diagram",
+        "mindmap", "architecture", "state diagram", and "deployment flow".
+        Do not use for numeric/categorical data charts, trend plots,
+        comparisons, correlations, distributions, or market-share charts;
+        use data_chart for those when it is available.
+      usage_guidance_for_fe:
+        turn_on: "When you want the agent to create visual diagrams and flowcharts"
+        leave_off: "If you only need text-based answers"
+    data_chart:
+      enabled: true
+      display_name: "Data Chart"
+      description: "Generate structured chart specs (bar, line, area, pie, scatter, radar, composed) for numeric or categorical data visualization. Use this for trends, comparisons, distributions, percentages, and quantitative data."
+      prompt_description: >
+        Generate structured JSON chart specifications for numeric and categorical
+        data visualizations such as bar, line, area, pie, scatter, radar, and
+        composed charts.
+      icon: "📈"
+      temperature: 0.2              # lower is more deterministic for chart JSON
+      max_attempts: 2               # generation retry attempts
+      usage_guidance_for_llm: >
+        Use for numeric or categorical data visualization requests that need
+        structured chart JSON: trend lines over time, bar/category comparisons,
+        stacked comparisons, distributions, market share, correlations,
+        scatter plots, radar scorecards, and composed charts combining bars
+        with lines or secondary axes. Do not use for process, relationship,
+        sequence, flowchart, state, architecture, mindmap, or conceptual
+        diagrams; use mermaid_chart for those.
+      usage_guidance_for_fe:
+        turn_on: "When you want the agent to create structured numeric or categorical charts"
+        leave_off: "If you only need text-based answers or structural diagrams"
+    analyze_and_plan:
+      enabled: true
+      display_name: "Analyze & Plan"
+      description: "Analyze tool results and plan next steps"
+      prompt_description: >
+        Internal reasoning utility that analyzes accumulated tool outputs,
+        identifies information gaps, and proposes the highest-value next actions
+        before final synthesis.
+      icon: "🧠"
+      internal: true
+      usage_guidance_for_llm: >
+        REQUIRED after every tool round. Analyze the results you received:
+        what did you learn? What gaps remain? Should you extract URLs,
+        create a diagram, or search deeper? Returns a structured analysis
+        summary. Always call this alongside your next tools.
+      usage_guidance_for_fe:
+        turn_on: "Always active — internal reasoning step between tool rounds"
+        leave_off: "Cannot be disabled — this is an internal agent capability"
+    request_clarification:
+      enabled: true
+      display_name: "Request clarification"
+      description: "Ask the user a clarification question with pre-defined options"
+      icon: "❓"
+      internal: true
+      enabled_by_default: true
+      status: active
+      example_query: "Tell me about the rates"
+      usage_guidance_for_llm: >
+        Use when the user's query is ambiguous and could refer to multiple topics.
+        Provide 2-6 specific, mutually exclusive options. Do NOT use when the
+        query is clear or you can make a reasonable assumption. After receiving
+        the user's choice, proceed with the clarified query — do NOT ask again.
+      usage_guidance_for_fe:
+        turn_on: "Always active — helps the agent disambiguate unclear queries"
+        leave_off: "Cannot be disabled — this is an internal agent capability"
+
+  # ---------------------------------------------------------------------------
+  # Personal RAG (personal-mini-rag service)
+  # ---------------------------------------------------------------------------
+  # Allows users to search their uploaded personal documents.
+  # Requires the personal-mini-rag service to be deployed separately.
+  # User identity is passed via X-User-ID header (from CopilotKit properties).
+  # Disabled by default: the personal-mini-rag backend is not deployed in our
+  # envs, so the agent's tool-selection prompt routes PDF/attachment questions
+  # to this tool and hits "All connection attempts failed". Flip back to true
+  # (or set TOOLS__PERSONAL_RAG__ENABLED=true) once the service ships.
+  personal_rag:
+    enabled: false
+    display_name: "Personal Chat"
+    description: "Chat with your uploaded personal documents using hybrid retrieval"
+    prompt_description: >
+      Search and answer using the user's uploaded personal documents through
+      personal-mini-rag with hybrid retrieval. Prefer this when user intent
+      references personal files or user-specific knowledge.
+    icon: "📁"
+    base_url: "http://localhost:8000"
+    default_search_strategy: "hybrid"
+    default_top_k: 20
+    default_alpha: 0.5
+    timeout_seconds: 30.0           # HTTP timeout for personal-mini-rag requests
+    max_result_chars: 50000      # overall safety net (up to 20 chunks from user docs)
+    max_chars_per_chunk: 3000    # per chunk — generous since user docs vary widely
+    usage_guidance_for_llm: >
+      Search the user's uploaded personal documents. ALWAYS call when:
+      (a) the user asks about "my documents", "my files", or personal content,
+      (b) the question could plausibly be answered by the user's own knowledge
+      base — even if they don't explicitly say "search my docs", or
+      (c) you want to check whether the user has relevant material before
+      relying solely on web search. Err on the side of searching; irrelevant
+      results are cheap to ignore. Choose search_strategy: 'keyword' for
+      exact-match, 'semantic' for meaning-based, 'hybrid' (default) for
+      general questions.
+    usage_guidance_for_fe:
+      turn_on: "When you want to chat with your own uploaded files"
+      leave_off: "If you need company-wide emagine data or live web search"

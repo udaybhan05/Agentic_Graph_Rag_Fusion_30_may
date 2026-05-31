@@ -1,0 +1,36 @@
+{
+  "disabled": [
+    {
+      "probe_id": "p01",
+      "flag_state": "disabled",
+      "query": "Any recent news about emagine this quarter?",
+      "expected_lane": "HYBRID",
+      "lane_predicted": "",
+      "lane_verifier_action": "",
+      "paradigms_called": [],
+      "tool_sequence": [],
+      "short_circuited": false,
+      "hybrid_recovery_failed": false,
+      "final_answer_len": 0,
+      "latency_ms": 0.0,
+      "error": "AttributeError: <module 'retrieval_agent.graph.nodes.tool_node' from '/Users/anmoljaiswal_m4pro/Documents/azure_repos/langgraph-retrieval-agents/src/retrieval_agent/graph/nodes/tool_node.py'> does not have the attribute 'get_graph_config'"
+    }
+  ],
+  "enforced": [
+    {
+      "probe_id": "p01",
+      "flag_state": "enforced",
+      "query": "Any recent news about emagine this quarter?",
+      "expected_lane": "HYBRID",
+      "lane_predicted": "",
+      "lane_verifier_action": "",
+      "paradigms_called": [],
+      "tool_sequence": [],
+      "short_circuited": false,
+      "hybrid_recovery_failed": false,
+      "final_answer_len": 0,
+      "latency_ms": 0.0,
+      "error": "AttributeError: <module 'retrieval_agent.graph.nodes.tool_node' from '/Users/anmoljaiswal_m4pro/Documents/azure_repos/langgraph-retrieval-agents/src/retrieval_agent/graph/nodes/tool_node.py'> does not have the attribute 'get_graph_config'"
+    }
+  ]
+}

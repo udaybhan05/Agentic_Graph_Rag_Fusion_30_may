@@ -1,0 +1,45 @@
+# Promote retrieval-agents to QA environment
+# Manually triggered — select a dev build to deploy (digest resolved from its
+# 'image' pipeline artifact), or supply an override tag to resolve a different
+# image by tag directly.
+
+trigger: none
+
+pool: emagine-scale-set
+
+parameters:
+  - name: overrideImageTag
+    displayName: 'Image tag override (leave empty to use selected build)'
+    type: string
+    default: ' '
+  - name: allowRollback
+    displayName: 'Allow deploying an older version'
+    type: boolean
+    default: false
+
+resources:
+  repositories:
+    - repository: common-infrastructure
+      type: git
+      name: common-infrastructure
+  pipelines:
+    - pipeline: build
+      source: 'retrieval-agents-build'   # must match the build pipeline name in Azure DevOps
+      trigger: none
+
+stages:
+  - template: templates/promote-template.yaml
+    parameters:
+      allowRollback: ${{ parameters.allowRollback }}
+      project: 'ignition-internal-qa-6dc8'
+      clusterName: 'ignition-internal-gke-qa'
+      namespace: 'ignition-internal'
+      environment: 'qa'
+      ${{ if ne(parameters.overrideImageTag, ' ') }}:
+        overrideImageTag: ${{ parameters.overrideImageTag }}
+
+  - template: templates/acceptance-gates-template.yaml
+    parameters:
+      project: 'ignition-internal-qa-6dc8'
+      clusterName: 'ignition-internal-gke-qa'
+      namespace: 'ignition-internal'

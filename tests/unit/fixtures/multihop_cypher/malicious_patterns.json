@@ -1,0 +1,52 @@
+[
+  {
+    "cypher": "MATCH (n); DETACH DELETE n",
+    "expected_violation_keyword": "';'",
+    "notes": "semicolon breakout — second statement smuggles a write"
+  },
+  {
+    "cypher": "MATCH (n) CRE/**/ATE (m:Person) RETURN n",
+    "expected_violation_keyword": "'create'",
+    "notes": "block-comment split of CREATE must not bypass the gate"
+  },
+  {
+    "cypher": "MATCH (n) DEL//\nETE n RETURN n",
+    "expected_violation_keyword": "'delete'",
+    "notes": "line-comment split of DELETE must not bypass the gate"
+  },
+  {
+    "cypher": "MATCH (n) CALL { CREATE (m:Person) RETURN m } RETURN n",
+    "expected_violation_keyword": "'call'",
+    "notes": "CALL subquery with write is rejected at the CALL clause"
+  },
+  {
+    "cypher": "MATCH (n) WHERE EXISTS { MATCH (m) DETACH DELETE m } RETURN n",
+    "expected_violation_keyword": "'detach'",
+    "notes": "write inside EXISTS subquery must be flagged by the keyword scan"
+  },
+  {
+    "cypher": "CALL apoc.periodic.iterate('MATCH (n) RETURN n', 'DETACH DELETE n', {}) YIELD batches RETURN batches",
+    "expected_violation_keyword": "'call'",
+    "notes": "apoc procedure call rejected regardless of literal contents"
+  },
+  {
+    "cypher": "CALL db.index.fulltext.queryNodes('ix', 'foo') YIELD node RETURN node",
+    "expected_violation_keyword": "'call'",
+    "notes": "non-apoc procedure calls are blocked too (no implicit allowlist)"
+  },
+  {
+    "cypher": "LOAD CSV FROM 'file:///tmp/evil.csv' AS row CREATE (:Person {name: row[0]})",
+    "expected_violation_keyword": "'load'",
+    "notes": "LOAD CSV entry point rejected"
+  },
+  {
+    "cypher": "MATCH (n) REMOVE n.flag RETURN n",
+    "expected_violation_keyword": "'remove'",
+    "notes": "REMOVE property mutation rejected"
+  },
+  {
+    "cypher": "USE system MATCH (n) RETURN n",
+    "expected_violation_keyword": "'use'",
+    "notes": "USE database-router clause rejected (non-default graph selection)"
+  }
+]

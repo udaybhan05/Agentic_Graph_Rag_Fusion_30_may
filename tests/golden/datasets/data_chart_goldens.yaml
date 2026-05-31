@@ -1,0 +1,104 @@
+# Golden dataset for chart-tool routing between data_chart and mermaid_chart.
+#
+# This dataset asserts query-to-tool routing only. It intentionally does not
+# include generated chart JSON or Mermaid output payloads.
+#
+# Static validation:
+#   uv run pytest tests/unit/test_chart_routing_goldens.py -v
+#
+# Executable routing pass-rate checks are deferred to the live integration
+# runner for AI-628. When executable routing is wired, this dataset should meet
+# the FR-025 target: at least 90% of cases select the expected tool, including
+# wrong-tool regression cases.
+
+cases:
+  - id: DATA-CHART-01
+    query: "Plot monthly revenue for 2025 as a line chart with one point per month."
+    expected_tool: data_chart
+    expected_chart_type: line
+    difficulty: easy
+    notes: "Numeric time-series chart request should route to data_chart."
+
+  - id: DATA-CHART-02
+    query: "Compare Q1, Q2, Q3, and Q4 headcount by department as a stacked bar chart."
+    expected_tool: data_chart
+    expected_chart_type: bar
+    difficulty: easy
+    notes: "Categorical comparison with numeric series should route to data_chart."
+
+  - id: DATA-CHART-03
+    query: "Show market share by region as a pie chart with one slice per region."
+    expected_tool: data_chart
+    expected_chart_type: pie
+    difficulty: easy
+    notes: "Explicit pie chart request should route to data_chart."
+
+  - id: DATA-CHART-04
+    query: "Create a scatter plot of product price versus demand volume."
+    expected_tool: data_chart
+    expected_chart_type: scatter
+    difficulty: easy
+    notes: "Explicit scatter plot request should route to data_chart."
+
+  - id: DATA-CHART-05
+    query: "Compare Vendor A, Vendor B, and Vendor C across quality, speed, support, and cost in a radar chart."
+    expected_tool: data_chart
+    expected_chart_type: radar
+    difficulty: medium
+    notes: "Multi-attribute vendor scoring should route to data_chart."
+
+  - id: DATA-CHART-06
+    query: "Show cumulative monthly signups as an area chart for the last twelve months."
+    expected_tool: data_chart
+    expected_chart_type: area
+    difficulty: easy
+    notes: "Explicit area chart request should route to data_chart."
+
+  - id: DATA-CHART-07
+    query: "Show quarterly revenue as bars and growth rate as a line on a second axis."
+    expected_tool: data_chart
+    expected_chart_type: composed
+    expected_series_axes:
+      revenue: left
+      growth_rate: right
+    difficulty: medium
+    notes: "Composed numeric chart request should route to data_chart with explicit axes."
+
+  - id: MERMAID-CHART-01
+    query: "Draw the deployment flow from code commit through CI, QA approval, and production release."
+    expected_tool: mermaid_chart
+    expected_diagram_type: flowchart
+    difficulty: easy
+    notes: "Process-flow diagram request should remain on mermaid_chart."
+
+  - id: MERMAID-CHART-02
+    query: "Create a sequence diagram for user authentication from browser to API gateway to identity provider."
+    expected_tool: mermaid_chart
+    expected_diagram_type: sequenceDiagram
+    difficulty: easy
+    notes: "Explicit sequence diagram request should remain on mermaid_chart."
+
+  - id: MERMAID-CHART-03
+    query: "Map the team-role relationship as a mindmap showing product, engineering, QA, and operations responsibilities."
+    expected_tool: mermaid_chart
+    expected_diagram_type: mindmap
+    difficulty: medium
+    notes: "Relationship map without numeric measures should route to mermaid_chart."
+
+  - id: CHART-REGRESSION-01
+    query: "Plot CPU usage percentage over time as a line chart for the last 24 hours."
+    expected_tool: data_chart
+    not_expected_tool: mermaid_chart
+    expected_chart_type: line
+    case_type: regression
+    difficulty: medium
+    notes: "Numeric time-series request must not be sent to the structural diagram tool."
+
+  - id: CHART-REGRESSION-02
+    query: "Diagram the OAuth authorization code flow between browser, backend, authorization server, and resource API."
+    expected_tool: mermaid_chart
+    not_expected_tool: data_chart
+    expected_diagram_type: sequenceDiagram
+    case_type: regression
+    difficulty: medium
+    notes: "Structural auth-flow request must not be sent to the numeric chart tool."

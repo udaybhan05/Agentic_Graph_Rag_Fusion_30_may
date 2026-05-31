@@ -1,0 +1,36 @@
+{
+  "disabled": [
+    {
+      "probe_id": "p01",
+      "flag_state": "disabled",
+      "query": "Any recent news about emagine this quarter?",
+      "expected_lane": "HYBRID",
+      "lane_predicted": "",
+      "lane_verifier_action": "",
+      "paradigms_called": [],
+      "tool_sequence": [],
+      "short_circuited": false,
+      "hybrid_recovery_failed": false,
+      "final_answer_len": 0,
+      "latency_ms": 0.0,
+      "error": "ImportError: cannot import name 'build_graph' from 'retrieval_agent.graph.retrieval_graph' (/Users/anmoljaiswal_m4pro/Documents/azure_repos/langgraph-retrieval-agents/src/retrieval_agent/graph/retrieval_graph.py)"
+    }
+  ],
+  "enforced": [
+    {
+      "probe_id": "p01",
+      "flag_state": "enforced",
+      "query": "Any recent news about emagine this quarter?",
+      "expected_lane": "HYBRID",
+      "lane_predicted": "",
+      "lane_verifier_action": "",
+      "paradigms_called": [],
+      "tool_sequence": [],
+      "short_circuited": false,
+      "hybrid_recovery_failed": false,
+      "final_answer_len": 0,
+      "latency_ms": 0.0,
+      "error": "ImportError: cannot import name 'build_graph' from 'retrieval_agent.graph.retrieval_graph' (/Users/anmoljaiswal_m4pro/Documents/azure_repos/langgraph-retrieval-agents/src/retrieval_agent/graph/retrieval_graph.py)"
+    }
+  ]
+}

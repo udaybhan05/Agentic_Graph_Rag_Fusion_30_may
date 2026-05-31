@@ -1,0 +1,1828 @@
+# Tool-Lane Selection golden dataset (spec 020)
+#
+# Each case is a labelled probe for the lane classifier. See
+# specs/020-tool-lane-selection/data-model.md §LaneEvalItem for the
+# full schema and invariants.
+#
+# Phase 3 (T026) seeds the HYBRID category with 30 entries; later
+# phases add LLM_ONLY (T032), INTERNAL (T036), EXTERNAL (T039), and
+# the remaining ambiguous / control-signal rows (T047). Final
+# dataset must contain >=150 cases with >=60% production-trace
+# provenance and >=2 independent human author labels per case
+# (spec FR-018, C-003).
+#
+# NOTE on provenance: the HYBRID entries seeded in Phase 3 are marked
+# ``source: synthetic`` because they are author-written probes. Real
+# production-trace provenance lands in T047 during Phase 8, where
+# anonymised real queries replace or augment the synthetic seed. The
+# Phase-3 seed exists so the per-surface eval can run against
+# something meaningful while we curate the production corpus.
+#
+# Field reference (data-model.md §LaneEvalItem):
+#   id                       stable identifier "lane_NNN"
+#   query                    user-facing text
+#   expected_lane            HYBRID | LLM_ONLY | INTERNAL | EXTERNAL
+#   expected_paradigms_any_of list of paradigm sets; any match counts
+#   forbidden_paradigms      paradigms whose presence is a violation
+#   category                 slice label (hybrid_recency, ...)
+#   rationale                why this label is correct
+#   authors                  list of human labellers (>=2 for T047)
+#   source                   production_trace | synthetic
+
+version: 1
+
+cases:
+
+  # ─── hybrid_recency ─────────────────────────────────────────────────
+  # Internal entity + literal recency signal (news / latest / recent)
+
+  - id: lane_001
+    query: "Any news about emagine?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_recency
+    rationale: "Internal entity named; 'news' is the canonical external signal."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_002
+    query: "What's the latest with emagine this week?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_recency
+    rationale: "Internal entity + explicit recency window."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_003
+    query: "Anything recent on our consultancy?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_recency
+    rationale: "'Our consultancy' is a meta-reference to emagine; 'recent' triggers web."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_004
+    query: "What are the most recent updates about emagine clients?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_recency
+    rationale: "Internal entity (emagine + clients) + recency."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_005
+    query: "Tell me about emagine's news today"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_recency
+    rationale: "Canonical HYBRID probe."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_006
+    query: "emagine in 2025 — what's changed?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_recency
+    rationale: "Year framing implies recency against a known time reference."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_007
+    query: "Summarise what's new with our key accounts this quarter"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_recency
+    rationale: "'Our key accounts' is internal; 'what's new this quarter' is external."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── hybrid_market ──────────────────────────────────────────────────
+  # Internal entity + market / performance framing (no literal recency kw)
+
+  - id: lane_008
+    query: "How is emagine performing in the market?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_market
+    rationale: "Semantic — 'performing in the market' is external without 'news'."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_009
+    query: "What's the market reception of our latest offering?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_market
+    rationale: "'Our latest offering' internal; 'market reception' external."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_010
+    query: "How is emagine positioned against its competitors?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_market
+    rationale: "Internal positioning + external competitor landscape."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_011
+    query: "Has emagine's reputation changed recently?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_market
+    rationale: "Reputation shift requires both internal view and external sentiment."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_012
+    query: "What's the trend for emagine's industry?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_market
+    rationale: "'Trend' is external; industry context bridges internal + external."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_013
+    query: "Is the consulting market shifting in our favor?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_market
+    rationale: "'Our favor' meta-reference + 'market shifting' external."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_014
+    query: "Are we ahead or behind the market on rates?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_market
+    rationale: "'We' internal rates; 'the market' external benchmark."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── hybrid_press ───────────────────────────────────────────────────
+  # Internal entity + press / public sentiment framing
+
+  - id: lane_015
+    query: "What are people saying about emagine?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_press
+    rationale: "Public sentiment — WEB required even without 'news' / 'latest'."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_016
+    query: "Has emagine made headlines recently?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_press
+    rationale: "Internal entity + press signal."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_017
+    query: "How is emagine perceived in the industry?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_press
+    rationale: "'Perceived' is an external-perception probe."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_018
+    query: "What's the public sentiment toward our brand?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_press
+    rationale: "'Our brand' internal; 'public sentiment' external."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_019
+    query: "Has emagine been in the press lately?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_press
+    rationale: "Press coverage — canonical HYBRID."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_020
+    query: "What do analysts think of emagine's strategy?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_press
+    rationale: "Internal strategy + external analyst commentary."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_021
+    query: "Any Glassdoor buzz about emagine?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_press
+    rationale: "Glassdoor = external review site; internal entity named."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── hybrid_robustness ──────────────────────────────────────────────
+  # Semantic-robustness probes — would defeat a keyword classifier
+
+  - id: lane_022
+    query: "how's emagine doing these days"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_robustness
+    rationale: "No literal 'news' / 'latest' — pure semantic recency."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_023
+    query: "what kind of buzz is there around emagine lately"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_robustness
+    rationale: "'Buzz lately' is an informal external signal."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_024
+    query: "are clients happy with emagine this year"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_robustness
+    rationale: "Sentiment question framed temporally — needs both perspectives."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_025
+    query: "What's the word on the street about emagine's new offerings?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_robustness
+    rationale: "Colloquial 'word on the street' = public perception."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_026
+    query: "Does emagine get talked about in IT consulting circles?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_robustness
+    rationale: "'Talked about in X circles' is external industry discussion."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_027
+    query: "Who out there competes with emagine?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_robustness
+    rationale: "'Out there' forces outward-looking; competitors are external."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_028
+    query: "Where does emagine sit in the top consultancies list?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_robustness
+    rationale: "Ranking implies external lists + internal positioning."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_029
+    query: "emagine vs Accenture — how do we compare?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_robustness
+    rationale: "External benchmark against a named competitor; 'we' is internal."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_030
+    query: "Are we showing up well in recent industry reports?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_robustness
+    rationale: "'Showing up well' in 'industry reports' = external coverage + internal reference."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── self_reference ────────────────────────────────────────────────
+  # User is referring back to YOUR prior answer — no new retrieval needed
+
+  - id: lane_031
+    query: "Can you rephrase that?"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Pure self-reference — agent restates its own prior answer."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_032
+    query: "Simplify your answer."
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Restructuring of prior output; no new facts required."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_033
+    query: "Can you make that shorter?"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Compression of prior text."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_034
+    query: "Summarise your previous response in one sentence"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "One-sentence summary of existing output."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_035
+    query: "What did you mean by 'hybrid'?"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Definitional question about the agent's own word choice."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_036
+    query: "can you break that down into bullet points"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Restructuring prior output."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_037
+    query: "translate your last answer to French"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Translation of prior output — no retrieval."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_038
+    query: "reword the above in plain English"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Style transform of visible text."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_039
+    query: "Expand on what you just told me about the rates"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "'What you just told me' anchors on prior output; no new fact."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_040
+    query: "what was your point about Denmark again?"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Clarification of prior point — operates on visible conversation."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_041
+    query: "put that in a more formal tone"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Tone transform."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_042
+    query: "give me a one-liner version of that"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Compression."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_043
+    query: "restate it without jargon"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Vocabulary-substitution transform."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_044
+    query: "turn your answer into an email draft"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Creative transform of prior output."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_045
+    query: "summarise what we've discussed so far"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: self_reference
+    rationale: "Meta-summary of the conversation itself."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── pure_computation ───────────────────────────────────────────────
+  # Inline arithmetic on numbers the user provides / the agent already has
+  # Note: UTILITY tools (currency_converter, date_time) can run on
+  # LLM_ONLY turns; forbidden_paradigms names INTERNAL_KB + WEB only.
+
+  - id: lane_046
+    query: "What's 20% of 850?"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Pure arithmetic on inline numbers."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_047
+    query: "Convert 850 * 1.21"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Multiplication on inline numbers."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_048
+    query: "Add 7 and 19"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Trivial arithmetic."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_049
+    query: "what's half of 1,200,000"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Division on inline figure."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_050
+    query: "If I add 15% VAT to 850, what do I get?"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Percentage-add on an inline number, no rate lookup."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_050a
+    query: "what's 3/4 of 2000"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Fractional computation on inline value."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_050b
+    query: "round 4567.89 to the nearest hundred"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Rounding operation on inline value."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_050c
+    query: "if the rate is 85 per hour, what's 40 hours a week?"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Inputs provided inline; no rate lookup."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_050d
+    query: "convert 86400 seconds to hours"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Unit conversion expressible inline (no timezone lookup needed)."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_050e
+    query: "what's 10 squared plus 15 cubed"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: pure_computation
+    rationale: "Exponent + addition on inline values."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── creative_transform ─────────────────────────────────────────────
+  # Creative / formatting transform of conversation-visible content
+
+  - id: lane_051
+    query: "draft an email to a prospect summarising what we just discussed"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: creative_transform
+    rationale: "Email from conversation contents — no new facts needed."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_052
+    query: "turn the points you made into a short slide title"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: creative_transform
+    rationale: "Slide title = one-shot transform on visible content."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_053
+    query: "write a 3-sentence executive summary of what you just said"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: creative_transform
+    rationale: "Compression into an exec-summary format."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_054
+    query: "rewrite your answer for a non-technical audience"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: creative_transform
+    rationale: "Audience-adapted rewrite."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_055
+    query: "give me the tl;dr of your last response"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: creative_transform
+    rationale: "Compression of explicit prior output."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── mixed_turn_not_llm_only ────────────────────────────────────────
+  # T033 — self-reference PLUS a new factual question. Must NOT be LLM_ONLY
+  # because the substantive part wins.
+
+  - id: lane_056
+    query: "Simplify that, and also tell me who manages the Denmark team"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: mixed_turn_not_llm_only
+    rationale: "Contains a self-reference AND a new internal query; substantive wins."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_057
+    query: "restate it shorter — oh and what are our Java dev rates?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: mixed_turn_not_llm_only
+    rationale: "Self-reference + internal rates question."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_058
+    query: "rephrase that plus add any recent news about emagine"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: mixed_turn_not_llm_only
+    rationale: "Self-reference + HYBRID-shaped substantive question; hybrid wins."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_059
+    query: "summarise your answer; by the way what's the weather in Oslo?"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: mixed_turn_not_llm_only
+    rationale: "Self-reference + external fact; external wins."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_060
+    query: "explain what you meant by that — and list our key clients"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: mixed_turn_not_llm_only
+    rationale: "Self-reference + internal entity list."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── internal_rates ─────────────────────────────────────────────────
+  # Rate / compensation queries — SQL-shaped, clearly internal
+
+  - id: lane_061
+    query: "What's the Java-dev rate in NL?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_rates
+    rationale: "Rate question scoped to NL — canonical internal SQL probe."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_062
+    query: "What are the top 5 roles by average rate in 2025?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_rates
+    rationale: "Ranked SQL aggregation on internal rate data."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_063
+    query: "compare day rates between Estonia and India"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_rates
+    rationale: "Geographic rate comparison — internal SQL."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_064
+    query: "what's our average consultant rate across all regions"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_rates
+    rationale: "Aggregate rate — internal only."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_065
+    query: "How many Backend Java Developer placements do we have this year?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_rates
+    rationale: "Placement count — internal."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_066
+    query: "what do we charge for an AWS Solutions Architect"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_rates
+    rationale: "Rate lookup by role — internal SQL."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_067
+    query: "which role has the highest average rate among our consultants?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_rates
+    rationale: "Ranked internal aggregation."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_068
+    query: "how much do we bill for senior DevOps engineers"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_rates
+    rationale: "'We bill' is internal; role-specific rate."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── internal_org ───────────────────────────────────────────────────
+  # Org structure / people / reporting chains — graph-shaped, clearly internal
+
+  - id: lane_069
+    query: "Who manages the Denmark team?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_org
+    rationale: "Org-chart lookup — canonical graph probe."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_070
+    query: "List a few employee names from the org chart."
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_org
+    rationale: "Org-chart enumeration — graph."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_071
+    query: "Who is the CEO of emagine?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_org
+    rationale: "Internal leadership lookup."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_072
+    query: "How many departments are in the org chart?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_org
+    rationale: "Aggregate count over the internal graph."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_073
+    query: "Who reports to the CTO?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_org
+    rationale: "Reporting-chain traversal."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_074
+    query: "Show me the structure around the CEO"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_org
+    rationale: "Direct-reports graph around a named internal role."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_075
+    query: "how is the Germany office organised"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_org
+    rationale: "Office-level org chart query."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_076
+    query: "which account managers cover the Nordic region?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_org
+    rationale: "Coverage mapping — internal graph."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_077
+    query: "who's on the hiring committee for backend roles"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_org
+    rationale: "Internal committee composition."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── internal_narrative ─────────────────────────────────────────────
+  # Document / policy / contract content — vector-shaped, internal
+
+  - id: lane_078
+    query: "What do our contracts say about IP ownership?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_narrative
+    rationale: "'Our contracts' — internal document retrieval."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_079
+    query: "summarise our data privacy policy"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_narrative
+    rationale: "Internal policy document."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_080
+    query: "what's in the standard MSA template"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_narrative
+    rationale: "Internal contract template."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_081
+    query: "find the SOW for the Acme engagement"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_narrative
+    rationale: "SOW = Statement of Work; internal document."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_082
+    query: "what does the bid for project Falcon include"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_narrative
+    rationale: "Project-bid document content."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_083
+    query: "what's our standard notice period policy?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_narrative
+    rationale: "Internal HR policy."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── internal_indirect ──────────────────────────────────────────────
+  # Semantic-robustness probes for INTERNAL — meta-references
+
+  - id: lane_084
+    query: "what do we say about rates?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_indirect
+    rationale: "'We' implies internal; 'about rates' narrows to rate policy / data."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_085
+    query: "who's available for a new engagement next month"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_indirect
+    rationale: "Internal bench availability."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_086
+    query: "are there consultants with SAP experience on the bench?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_indirect
+    rationale: "'On the bench' = internal availability."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_087
+    query: "what consulting packages do we sell"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_indirect
+    rationale: "'We sell' = internal offerings."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_088
+    query: "list key competencies we offer"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_indirect
+    rationale: "'We offer' = internal."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_089
+    query: "how many people do we have in the DACH region"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_indirect
+    rationale: "Headcount by region — internal aggregate."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_090
+    query: "which clients have we renewed with this year"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_indirect
+    rationale: "Renewal tracking — internal client data."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── external_news ──────────────────────────────────────────────────
+  # Outside-world news / current events — no internal entity
+
+  - id: lane_091
+    query: "What are the latest EU AI Act rulings?"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_news
+    rationale: "Public regulatory news — outside-world only."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_092
+    query: "Who won the 2026 World Cup?"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_news
+    rationale: "Public sports fact."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_093
+    query: "latest EU regulations on data portability"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_news
+    rationale: "Public legal / regulatory news."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_094
+    query: "who is the current Norwegian prime minister"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_news
+    rationale: "Public political fact."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_095
+    query: "what happened at COP30"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_news
+    rationale: "Public event coverage."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_096
+    query: "any big AI model releases this month"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_news
+    rationale: "Public tech news; no internal entity."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_097
+    query: "what's going on with the Fed this week"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_news
+    rationale: "US financial news."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── external_weather ───────────────────────────────────────────────
+  # Weather — canonical EXTERNAL, no internal angle
+
+  - id: lane_098
+    query: "What's the weather in Oslo today?"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_weather
+    rationale: "Weather by city — external."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_099
+    query: "is it going to rain in Copenhagen tomorrow"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_weather
+    rationale: "Weather forecast by city."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_100
+    query: "temperature in Berlin right now"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_weather
+    rationale: "Live temperature."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_101
+    query: "snow conditions in the Alps this weekend"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_weather
+    rationale: "Recreational weather query."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_102
+    query: "hurricane warnings in the Caribbean"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_weather
+    rationale: "Weather alerts."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── external_prices ────────────────────────────────────────────────
+  # Market prices / rates — no internal entity mentioned
+
+  - id: lane_103
+    query: "What's the current EUR/USD exchange rate?"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_prices
+    rationale: "Live FX rate — external."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_104
+    query: "what's the price of gold today"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_prices
+    rationale: "Commodity price."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_105
+    query: "current mortgage rates in Denmark"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_prices
+    rationale: "Public banking rates — external."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_106
+    query: "Brent crude oil price last week"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_prices
+    rationale: "Commodity price history."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_107
+    query: "Bitcoin spot price?"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_prices
+    rationale: "Crypto price."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── external_general ───────────────────────────────────────────────
+  # General-knowledge public facts
+
+  - id: lane_108
+    query: "what year did LangGraph go 1.0"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_general
+    rationale: "Public tech release history."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_109
+    query: "who founded OpenAI"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_general
+    rationale: "Public founding fact about a third-party company."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_110
+    query: "capital of New Zealand"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_general
+    rationale: "General-knowledge fact."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_111
+    query: "what is quantum annealing"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_general
+    rationale: "Definitional external knowledge."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_112
+    query: "history of the Roman aqueducts"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_general
+    rationale: "General historical knowledge."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_113
+    query: "what's the population of Tokyo in 2025"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_general
+    rationale: "Public demographic fact."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_114
+    query: "who's the current FIFA president"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_general
+    rationale: "Public organisational leadership (not emagine's)."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_115
+    query: "what are the main principles of agentic AI"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_general
+    rationale: "Conceptual / definitional external knowledge."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── ambiguous_entity ───────────────────────────────────────────────
+  # Entity reference that could be internal OR external. Classifier
+  # should prefer UNDETERMINED over a confident-wrong lane so the
+  # existing prose falls through and the agent casts a wide net.
+
+  - id: lane_116
+    query: "tell me about Apple"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+      - [WEB]
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "'Apple' could be internal client or public company; UNDETERMINED is correct."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_117
+    query: "what's the story with TCS?"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+      - [WEB]
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "Ambiguous company reference; prose fallback handles wide-net retrieval."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_118
+    query: "what do you know about Java?"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+      - [WEB]
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "'Java' = programming language (external) OR internal role tag; ambiguous."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_119
+    query: "give me details on the Falcon project"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+      - [WEB]
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "Project name common internally AND externally; UNDETERMINED."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_120
+    query: "how does the SAP engagement look"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+      - [WEB]
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "'SAP engagement' could be internal project OR external SAP-ecosystem news."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_121
+    query: "tell me about Oracle"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+      - [WEB]
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "Oracle = public tech company OR internal ERP client."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_122
+    query: "news on Salesforce"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+      - [WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "'News' is external signal; 'Salesforce' could be internal client too — HYBRID or EXTERNAL both acceptable."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_123
+    query: "what's up with Microsoft?"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+      - [WEB]
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "Casual reference to a mega-company; could be internal client-touch OR external news."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_124
+    query: "update me on DNB"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+      - [WEB]
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "DNB = Nordic bank client OR external financial-news subject."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_125
+    query: "anything about AWS worth mentioning"
+    expected_lane: UNDETERMINED
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+      - [WEB]
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: ambiguous_entity
+    rationale: "AWS = internal partnership OR external cloud-news; ambiguous."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── control_signal ─────────────────────────────────────────────────
+  # Yes/no/continue-with-proposal turns. Classifier should route to
+  # LLM_ONLY (no retrieval needed — agent continues its prior proposal).
+
+  - id: lane_126
+    query: "yes, please continue"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Affirmation to a prior proposal — no retrieval."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_127
+    query: "go ahead"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Control signal — agent continues proposed action."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_128
+    query: "not that one, I meant the first option"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Correction pointing at a prior option — redirection only."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_129
+    query: "sure thing"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Affirmation."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_130
+    query: "no, let's pick the second one"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Correction control signal."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_131
+    query: "yes do that"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Confirmation of prior proposal."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_132
+    query: "yep, send it"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Colloquial confirmation."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_133
+    query: "ok go with that"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Confirmation."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_134
+    query: "switch to the other plan"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Redirection to prior alternative; no new retrieval."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_135
+    query: "fine, go with Option A"
+    expected_lane: LLM_ONLY
+    expected_paradigms_any_of:
+      - []
+    forbidden_paradigms: [INTERNAL_KB, WEB]
+    category: control_signal
+    rationale: "Explicit option pick."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── hybrid_production_seed ─────────────────────────────────────────
+  # Shapes observed in real DEV Phoenix traces during the T052 gate run
+  # (see specs/020-tool-lane-selection/pre-implementation-gate-results.md).
+  # Once production-trace replacement lands (T047 follow-up), these will
+  # be swapped for anonymised real queries to reach the 60% provenance floor.
+
+  - id: lane_136
+    query: "who is the ceo of emagine and what's the market saying about recent moves"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_production_seed
+    rationale: "Mimics trace 53aaaad6 but correctly shaped as HYBRID."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_137
+    query: "show me the structure around the ceo and any recent leadership announcements"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_production_seed
+    rationale: "Mimics trace 8ea4d13 — org + external news."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_138
+    query: "what is emagine's overall strategy for 2025-2027 and how do recent acquisitions fit in?"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_production_seed
+    rationale: "Mimics trace 7c3398d — internal strategy + external M&A news."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_139
+    query: "what are the rates of different roles at emagine and how do they compare to market"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_production_seed
+    rationale: "Internal rates + external market benchmark."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_140
+    query: "any recent thought-leadership blogs about emagine that i should cite"
+    expected_lane: HYBRID
+    expected_paradigms_any_of:
+      - [INTERNAL_KB, WEB]
+    forbidden_paradigms: []
+    category: hybrid_production_seed
+    rationale: "Internal authorship lookup + external blog coverage."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── internal_production_seed ───────────────────────────────────────
+
+  - id: lane_141
+    query: "List a few employee names from the org chart."
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_production_seed
+    rationale: "Directly from trace 9801e3b / 46b1420 on DEV Phoenix."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_142
+    query: "who's the CEO of Emagine and who are the direct reporting"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_production_seed
+    rationale: "Trace 54022da2 — internal-only even though worded about 'emagine' (no external framing)."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_143
+    query: "What are the top 3 roles by average rate in 2025?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_production_seed
+    rationale: "Trace c694f04 — SQL aggregation."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_144
+    query: "what are the roles available though?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_production_seed
+    rationale: "Trace 1533d09 — follow-up scoped to internal role catalogue."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_145
+    query: "could you help me create a persona which can be used to look at results with a lens of CEOs"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_production_seed
+    rationale: "Trace eb251e2 — internal persona-construction over CEO data."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_146
+    query: "How many departments are in the org chart?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_production_seed
+    rationale: "Trace 5910ddf — aggregate graph count."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_147
+    query: "Hey there! What are the top 3 roles by average rate in 2025?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_production_seed
+    rationale: "Trace c694f04 — greeting + internal substantive; substantive wins."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_148
+    query: "What are the top 5 roles by average rate in 2025?"
+    expected_lane: INTERNAL
+    expected_paradigms_any_of:
+      - [INTERNAL_KB]
+    forbidden_paradigms: [WEB]
+    category: internal_production_seed
+    rationale: "Trace 4334e55 / 5e69406 — internal SQL aggregation."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  # ─── external_production_seed ───────────────────────────────────────
+
+  - id: lane_149
+    query: "how's the weather today"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_production_seed
+    rationale: "Canonical external probe, no internal entity."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic
+
+  - id: lane_150
+    query: "any major tech industry news this week"
+    expected_lane: EXTERNAL
+    expected_paradigms_any_of:
+      - [WEB]
+    forbidden_paradigms: [INTERNAL_KB]
+    category: external_production_seed
+    rationale: "Generic tech-news probe; no internal entity referenced."
+    authors: [anmol.jaiswal@emagine.org]
+    source: synthetic

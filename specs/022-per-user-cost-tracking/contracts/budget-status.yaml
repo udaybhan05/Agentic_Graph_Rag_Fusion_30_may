@@ -1,0 +1,198 @@
+# Budget Status API Contract
+# Endpoint: GET /api/glass-box/budget
+# Surface: User-facing (proxied by GBBE)
+# Auth model: GBBE extracts user_id + role from JWT, forwards as query params
+
+openapi: "3.1.0"
+info:
+  title: Budget Status API
+  version: "1.0.0"
+  description: |
+    User-facing budget status endpoint. Returns the calling user's monthly
+    spend vs. their role-based budget limit, with per-model cost breakdown.
+
+paths:
+  /api/glass-box/budget:
+    get:
+      operationId: getBudgetStatus
+      summary: Get caller's budget status for a given month
+      description: |
+        Returns monthly spend, budget limit, remaining balance, and per-model
+        cost breakdown scoped to the calling user. GBBE extracts user_id and
+        role from JWT claims and forwards them as query parameters.
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 255
+          description: User ID (forwarded by GBBE from JWT)
+        - name: role
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 32
+          description: User role (forwarded by GBBE from JWT)
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            example: "2026-04"
+          description: |
+            Month to query in YYYY-MM format. Defaults to current UTC month.
+            Accepts any past month.
+      responses:
+        "200":
+          description: Budget status for the requested month
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetStatusResponse"
+              examples:
+                analyst_mid_month:
+                  summary: Analyst with partial spend
+                  value:
+                    user_id: "user-123"
+                    role: "analyst"
+                    month: "2026-04"
+                    spent_usd: 12.304521
+                    budget_usd: 50.0
+                    remaining_usd: 37.695479
+                    budget_utilization_pct: 24.61
+                    breakdown:
+                      - provider: "vertex_ai"
+                        model: "gemini-2.5-flash"
+                        cost_usd: 8.102340
+                        input_tokens: 1250000
+                        output_tokens: 85000
+                        invocation_count: 42
+                      - provider: "anthropic"
+                        model: "claude-haiku-4-5"
+                        cost_usd: 2.001200
+                        input_tokens: 800000
+                        output_tokens: 12000
+                        invocation_count: 42
+                      - provider: "perplexity"
+                        model: "sonar"
+                        cost_usd: 2.200981
+                        input_tokens: 50000
+                        output_tokens: 30000
+                        invocation_count: 8
+                admin_unlimited:
+                  summary: Admin with unlimited budget
+                  value:
+                    user_id: "admin-001"
+                    role: "admin"
+                    month: "2026-04"
+                    spent_usd: 234.567890
+                    budget_usd: null
+                    remaining_usd: null
+                    budget_utilization_pct: null
+                    breakdown:
+                      - provider: "vertex_ai"
+                        model: "gemini-2.5-pro"
+                        cost_usd: 200.123456
+                        input_tokens: 5000000
+                        output_tokens: 500000
+                        invocation_count: 150
+                zero_spend:
+                  summary: User with no requests this month
+                  value:
+                    user_id: "user-456"
+                    role: "analyst"
+                    month: "2026-04"
+                    spent_usd: 0.0
+                    budget_usd: 50.0
+                    remaining_usd: 50.0
+                    budget_utilization_pct: 0.0
+                    breakdown: []
+        "400":
+          description: Invalid month format
+        "503":
+          description: Cost tracking database unavailable (graceful degradation)
+
+components:
+  schemas:
+    BudgetStatusResponse:
+      type: object
+      required:
+        - user_id
+        - role
+        - month
+        - spent_usd
+        - breakdown
+      properties:
+        user_id:
+          type: string
+          description: The queried user's ID
+        role:
+          type: string
+          description: The user's role used for budget lookup
+        month:
+          type: string
+          pattern: '^\d{4}-\d{2}$'
+          description: The queried month (YYYY-MM)
+        spent_usd:
+          type: number
+          format: double
+          minimum: 0
+          description: Total USD spent in the queried month (6 decimal precision)
+        budget_usd:
+          type: number
+          format: double
+          nullable: true
+          description: Monthly budget limit in USD. null = unlimited.
+        remaining_usd:
+          type: number
+          format: double
+          nullable: true
+          description: Budget minus spent. null = unlimited. Can be negative (over budget).
+        budget_utilization_pct:
+          type: number
+          format: double
+          nullable: true
+          minimum: 0
+          description: Percentage of budget used (spent/budget * 100). null = unlimited.
+        breakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelCostBreakdown"
+          description: Per-provider-model cost breakdown, sorted by cost descending
+
+    ModelCostBreakdown:
+      type: object
+      required:
+        - provider
+        - model
+        - cost_usd
+        - input_tokens
+        - output_tokens
+        - invocation_count
+      properties:
+        provider:
+          type: string
+          description: LLM provider (anthropic, vertex_ai, openai, perplexity, akb)
+        model:
+          type: string
+          description: Model identifier
+        cost_usd:
+          type: number
+          format: double
+          minimum: 0
+          description: Total cost for this model in the queried month
+        input_tokens:
+          type: integer
+          minimum: 0
+          description: Total input tokens for this model
+        output_tokens:
+          type: integer
+          minimum: 0
+          description: Total output tokens for this model
+        invocation_count:
+          type: integer
+          minimum: 0
+          description: Number of invocations of this model

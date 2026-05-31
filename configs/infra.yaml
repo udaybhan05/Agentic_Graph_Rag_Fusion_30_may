@@ -1,0 +1,253 @@
+# =============================================================================
+# Infrastructure Configuration
+# =============================================================================
+# Checkpointer, rate limiting, observability, logging, routing, and
+# CopilotKit/AG-UI integration settings.
+#
+# Env var overrides:
+#   CHECKPOINTER__BACKEND=postgres
+#   CHECKPOINTER__POSTGRES_URL=postgresql://user:pass@host/db
+#   OBSERVABILITY__ENDPOINT=http://phoenix:6006/v1/traces
+#   RATE_LIMIT__REQUESTS_PER_MINUTE=120
+
+checkpointer:
+  # Conversation storage backend: "memory", "sqlite", "postgres"
+  # - memory: Fast but lost on restart (good for dev)
+  # - sqlite: Persists to file (good for single-node)
+  # - postgres: Persists to PostgreSQL (good for production)
+  backend: "${CHECKPOINTER__BACKEND:memory}"
+  # SQLite database path (only used when backend=sqlite)
+  sqlite_path: "conversations.db"
+  # PostgreSQL connection URL (only used when backend=postgres)
+  # Docker Compose sets CHECKPOINTER__POSTGRES_URL automatically.
+  # For bare-python dev, start postgres first:  docker compose up postgres -d
+  # then export CHECKPOINTER__BACKEND=postgres CHECKPOINTER__POSTGRES_URL=postgresql://retrieval:retrieval@localhost:5436/conversations
+  postgres_url: "${CHECKPOINTER__POSTGRES_URL:}"
+
+# Routing Configuration
+# When multiple domain tools are toggled, the orchestrator scores relevance
+# to decide which domains to search.
+routing:
+  enabled: true
+  confidence_threshold: 0.3
+  max_sources: 3
+
+logging:
+  # Log level: DEBUG, INFO, WARNING, ERROR
+  level: "INFO"
+  # Log format: "json" or "console"
+  format: "json"
+  # Drops the cosmetic "Task was destroyed ... LoggingWorker._worker_loop"
+  # ERROR line that LiteLLM emits during loop shutdown.
+  #
+  # Primary defence is zeroing LiteLLM's success/failure callback lists at
+  # init so the LoggingWorker never starts (see
+  # ``generation.llm.disable_litellm_telemetry_callbacks``). This filter is
+  # belt-and-braces for paths we don't own — third-party plugins that
+  # re-register success hooks, future LiteLLM versions that instantiate the
+  # worker for internal reasons. Flip to false only when actively debugging
+  # LiteLLM's own logging behaviour.
+  suppress_litellm_shutdown_noise: true
+
+# Observability (Phoenix)
+# Open-source LLM observability by Arize (Elastic License 2.0)
+observability:
+  enabled: true
+  endpoint: "http://localhost:6006/v1/traces"
+  project_name: "retrieval-agent"
+  grpc_enabled: false
+  batch: true
+  # Confidence scoring thresholds (used by finalize node)
+  confidence:
+    high_min_sources: 3
+    high_min_tool_rounds: 1
+    medium_min_sources: 1
+
+# Rate Limiting (Application-Level)
+# "simple": In-memory, single-node (no deps)
+# "slowapi": Redis-backed, distributed (requires slowapi)
+rate_limit:
+  enabled: true
+  backend: "simple"
+  requests_per_minute: 60
+  burst_size: 10
+  storage_uri: "memory://"
+
+# CopilotKit / AG-UI Protocol Integration
+copilotkit:
+  enabled: true
+  endpoint_path: "/copilot"
+  validation:
+    max_tools_per_request: 50
+    max_context_items: 100
+    max_thread_id_length: 256
+    max_user_id_length: 128
+    max_department_length: 64
+    max_role_length: 32
+
+# LangGraph Execution Limits
+graph:
+  recursion_limit: 50            # Max graph steps before aborting
+  max_tool_iterations: 3         # Max productive tool rounds per query
+  max_parallel_tool_calls: 25    # Safety cap on parallel tool calls per round
+  # Per-step LLM timeout for the agent node (thinking + generation). Raised
+  # from 90 → 180 to accommodate document-bearing turns: a 2.5 MB PDF +
+  # 13 tools bound + reasoning_effort=medium can exceed 90s on Gemini Pro
+  # at first call (observed 105 s in dev). 180 s leaves headroom without
+  # letting a genuinely stuck LLM burn minutes.
+  agent_llm_timeout_seconds: 180.0
+  # Tools exempt from the iteration budget. ``analyze_and_plan`` is pure
+  # internal reasoning with no upstream I/O, so calling it should never
+  # cost a productive round.
+  zero_cost_tools: ["analyze_and_plan"]
+  # Tools whose ToolMessage payload is internal reasoning or UI data,
+  # never external evidence. Filtered out of ``finalize.source_count``,
+  # the judge's tool trace, and warm-zone distillation so they never
+  # pose as retrieval sources. Superset of ``zero_cost_tools`` in
+  # practice (everything iteration-exempt is also non-retrieval), plus
+  # ``request_clarification`` which consumes an iteration but returns
+  # a clarification card, not evidence.
+  non_retrieval_tools: ["analyze_and_plan", "request_clarification"]
+
+  # Cross-Session Memory (User Preferences & Profiles)
+  # Persists explicit user preferences across conversations using LangGraph Store.
+  cross_session_memory:
+    enabled: true
+    # Optional backend override: "memory" or "postgres".
+    # Empty means "follow checkpointer.backend".
+    store_backend: ""                    # Override via GRAPH__CROSS_SESSION_MEMORY__STORE_BACKEND
+    max_preferences_in_prompt: 10     # Cap injected preference lines to avoid prompt bloat
+    auto_extract_preferences: true    # Persist explicit preference signals from user messages
+    forget_hint_enabled: true         # Include reset hint in injected prompt block
+
+  # State Distillation (Context Compression)
+  # Compresses the message list sent to the LLM to stay within a token budget.
+  # The checkpointer ALWAYS stores the full unmodified history.
+  state_distillation:
+    enabled: true
+    max_context_tokens: 50000        # Target token budget for the LLM message list
+    warm_turns: 2                    # Recent turns with selective compression (Zone B)
+    warm_tool_result_chars: 500      # Max chars per tool result in warm zone
+    cold_summary_max_chars: 2000     # Max chars for cold-zone conversation digest
+    include_distillation_notice: true # Tell the LLM that history was compressed
+
+  # Tool-Lane Selection & Verification (spec 020)
+  # Four-state rollout flag. See specs/020-tool-lane-selection/rollout.md
+  # for the promotion gates and rollback criteria.
+  #
+  # Default is `shadow` — observability-only. The classifier runs and
+  # emits turn.* span attributes per substantive turn, but the
+  # <turn_intent> block is NOT injected into the agent prompt and the
+  # verifier does NOT act on its decisions. End-user behaviour is
+  # unchanged from pre-020; shadow accumulates the real-traffic signal
+  # that T056b / the guided → enforced gate needs.
+  #
+  # Promote to `guided` and `enforced` via env var per rollout.md; no
+  # YAML edit required. Override to `disabled` for local dev / CI when
+  # the extra classifier call is unwanted:
+  #   export GRAPH__TURN_INTENT__FLAG_STATE=disabled
+  turn_intent:
+    flag_state: shadow               # disabled | shadow | guided | enforced
+    vocabulary_token_cap: 80         # Max tokens for AKB vocabulary in gate prompt
+    short_circuit_confidence_floor: 0.7  # Minimum lane_confidence for HYBRID short-circuit
+
+# Persona — server-side strict-enforcement (deterministic complement to AI-595
+# prompt-engineering layer). When the user-authored persona text uses
+# canonical YES/NO restrictive language ("ANSWER ONLY YES OR NO", "Y/N",
+# "just say yes or no", etc.), the API surface (copilot SSE + REST query)
+# clamps the visible final-answer text to one of: "YES" / "NO" / the
+# documented escape sentence. Non-strict personas pass through unchanged.
+# See ``src/retrieval_agent/persona/strict_enforcement.py``.
+persona:
+  strict_enforcement:
+    enabled: true                   # Override via PERSONA__STRICT_ENFORCEMENT__ENABLED=false
+    # When the Tier-1 regex classifier returns AMBIGUOUS (e.g. model
+    # answered a WH-question with a one-word location like "Copenhagen"),
+    # fall back to a single Haiku structured-output call. Disable when
+    # the per-turn extra latency / cost (~200ms / ~$0.0001) is unwanted;
+    # ambiguous answers then default to the escape sentence with a
+    # generic reason.
+    llm_classifier_fallback_enabled: true
+
+# Retry Policies
+retry_policies:
+  llm:
+    max_attempts: 3
+    initial_interval: 1.0        # seconds
+    backoff_factor: 2.0
+    max_interval: 30.0           # seconds
+  retrieval:
+    max_attempts: 3
+    initial_interval: 0.5
+    backoff_factor: 2.0
+    max_interval: 10.0
+
+# PostgreSQL Connection Pool (conversation_metadata table)
+metadata_pool:
+  min_size: 1
+  max_size: 5
+  max_concurrent: 10             # Semaphore limit for concurrent queries
+  timeout_seconds: 10.0
+
+# Health Check Configuration
+health_check:
+  llm_cache_ttl_seconds: 3600    # Cache LLM health result for 1 hour
+  llm_test_max_tokens: 1         # Minimal tokens for health probe
+
+# CORS Middleware
+cors:
+  allow_origins: ["*"]           # Restrict in production
+  allow_credentials: true
+  allow_methods: ["*"]
+  allow_headers: ["*"]
+
+# AKB Instance Metadata Caching
+# Fetches and caches metadata from AKB instances (categories, KG schemas,
+# relational schemas) so tools can access it without per-request HTTP calls.
+# Static data loads once at startup; dynamic data refreshes on a timer.
+instance_metadata:
+  enabled: true
+  dynamic_refresh_interval_seconds: 900   # 15 min (dynamic KG metadata)
+  fetch_timeout_seconds: 15.0             # per-instance fetch timeout
+  fail_on_init_error: false               # true = startup fails if fetch fails
+
+# Thinky Actions integration (content-generation skills service)
+# When THINKY_ACTIONS_ENABLED=true, LRA bootstraps the skill catalog from
+# this base URL and binds each public skill as a native LangChain tool.
+# Artifact bytes NEVER flow through LRA — ActionResult carries metadata
+# + a relative URL, GBBE proxies the bytes. See docs/architecture/
+# repo-topology.md and the LRA integration scope doc for details.
+#
+# Secret lives in GSM as `deepbe-thinky-actions-secret`; env var is
+# `THINKY_ACTIONS__PROXY_SECRET`, distinct from the KB secret so rotating
+# one can't break the other.
+thinky_actions:
+  # Both of these are empty by default and expected to be overridden via
+  # env vars in deployed environments (see .env.example for the names).
+  # Leaving the YAML empty — rather than a ``${VAR:}`` placeholder — so
+  # the resolved value is a real empty string, not the literal
+  # ``${...:}`` glyph, which would fool ``is_thinky_actions_enabled()``.
+  base_url: ""                            # override via THINKY_ACTIONS__BASE_URL
+  proxy_secret: ""                        # override via THINKY_ACTIONS__PROXY_SECRET (GSM: deepbe-thinky-actions-secret)
+  timeout_seconds: 260                    # server cap (240 s, BUDGET_MS_MAX) + 20 s slack — must move with _BUDGET_HARD_CAP_MS
+  connect_timeout_seconds: 5.0
+  catalog_ttl_seconds: 300                # 5 min refresh, matches instance_metadata pattern
+  artifact_url_prefix: "/api/thinky-artifacts"  # GBBE-relative path the FE consumes
+  max_connections: 20
+  max_keepalive_connections: 10
+  keepalive_expiry: 30.0
+
+# Attachment Handling
+# Per-MIME representation pipeline that feeds multimodal user messages.
+# Default (false): PDFs go through as OpenAI-standard `file` content blocks,
+# which LiteLLM translates to each provider's native PDF representation
+# (Anthropic `document`, Gemini `inline_data`). This preserves layout,
+# tables, and images — strictly better than text-only extraction.
+# When true: PDFs are run through pypdf and inserted as a text content block.
+# Kept as an opt-in fallback for providers that regress on native PDFs, or
+# for token-budget sensitive use cases. Char cap and extraction timeout
+# protect the text path against pathological PDFs.
+attachments:
+  pdf_text_extraction_enabled: false
+  pdf_max_extracted_chars: 50000
+  pdf_extraction_timeout_seconds: 8

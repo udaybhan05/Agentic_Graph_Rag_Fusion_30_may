@@ -1,0 +1,164 @@
+# Template: Post-deploy acceptance quality gates
+#
+# Port-forwards to the deployed retrieval-agents and AKB services,
+# runs health checks, patches Vertex AI env vars if missing,
+# then executes the acceptance test suite.
+
+parameters:
+  - name: project
+    type: string
+  - name: clusterName
+    type: string
+  - name: namespace
+    type: string
+  - name: deploymentName
+    default: 'retrieval-agents'
+  - name: akbDeploymentName
+    default: 'emagine-akb'
+  - name: region
+    default: 'europe-west4'
+
+stages:
+  - stage: AcceptanceGates
+    displayName: "Post-Deploy Acceptance Gates"
+    dependsOn: Deploy
+    jobs:
+      - job: AcceptanceJob
+        displayName: "Run Quality Gates"
+        steps:
+          - checkout: self
+          - template: templates/gcp-federated-auth.yml@common-infrastructure
+          - script: |
+              set -euo pipefail
+
+              # ── Install kubectl & GKE auth plugin if missing ──
+              if ! command -v kubectl &> /dev/null; then
+                echo "Installing kubectl..."
+                sudo apt-get update && sudo apt-get install -y kubectl
+              fi
+              if ! gke-gcloud-auth-plugin --version &> /dev/null 2>&1; then
+                echo "Installing gke-gcloud-auth-plugin..."
+                echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" \
+                  | sudo tee /etc/apt/sources.list.d/google-cloud-sdk.list
+                curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg \
+                  | sudo gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg
+                sudo apt-get update && sudo apt-get install -y google-cloud-cli-gke-gcloud-auth-plugin
+              fi
+
+              # ── Port assignments ──
+              LRA_PORT=8005
+              AKB_PORT=8006
+              LRA_HEALTH="http://localhost:${LRA_PORT}/api/internal/health"
+              AKB_HEALTH="http://localhost:${AKB_PORT}/health"
+              AKB_DEPLOYMENT=${{ parameters.akbDeploymentName }}
+              CLUSTER_NAME=${{ parameters.clusterName }}
+              REGION=${{ parameters.region }}
+              PROJECT=${{ parameters.project }}
+              NAMESPACE=${{ parameters.namespace }}
+              DEPLOYMENT_NAME=${{ parameters.deploymentName }}
+
+              gcloud container clusters get-credentials "${CLUSTER_NAME}" \
+                --region "${REGION}" --project "${PROJECT}"
+
+              kubectl rollout status "deployment/${DEPLOYMENT_NAME}" \
+                -n "${NAMESPACE}" --timeout=180s
+
+              # ── Ensure Vertex AI env vars for the application ──
+              # The app reads project/location via Pydantic Settings with
+              # GENERATION__GOOGLE__PROJECT / GENERATION__GOOGLE__LOCATION.
+              # LiteLLM also reads VERTEXAI_PROJECT / VERTEXAI_LOCATION as
+              # native fallbacks, so we set both pairs for full coverage.
+              REQUIRED_VARS="GENERATION__GOOGLE__PROJECT GENERATION__GOOGLE__LOCATION VERTEXAI_PROJECT VERTEXAI_LOCATION"
+              EXISTING_ENV=$(kubectl get "deployment/${DEPLOYMENT_NAME}" \
+                -n "${NAMESPACE}" \
+                -o jsonpath='{.spec.template.spec.containers[0].env[*].name}' 2>/dev/null || true)
+              NEED_PATCH=false
+              for VAR_NAME in $REQUIRED_VARS; do
+                if ! echo "$EXISTING_ENV" | grep -qw "$VAR_NAME"; then
+                  NEED_PATCH=true; break
+                fi
+              done
+              if [ "$NEED_PATCH" = "true" ]; then
+                echo "Patching Google Cloud env vars on deployment..."
+                kubectl set env "deployment/${DEPLOYMENT_NAME}" \
+                  -n "${NAMESPACE}" \
+                  GENERATION__GOOGLE__PROJECT="${PROJECT}" \
+                  GENERATION__GOOGLE__LOCATION="europe-west1" \
+                  VERTEXAI_PROJECT="${PROJECT}" \
+                  VERTEXAI_LOCATION="europe-west1"
+                kubectl rollout status "deployment/${DEPLOYMENT_NAME}" \
+                  -n "${NAMESPACE}" --timeout=120s
+              else
+                echo "Google Cloud env vars already present, skipping patch"
+              fi
+
+              # ── Helper: start a port-forward with health check ──
+              start_pf() {
+                local deploy="$1" lport="$2" rport="$3" logfile="$4"
+                kubectl port-forward "deployment/${deploy}" \
+                  "${lport}:${rport}" -n "${NAMESPACE}" \
+                  > "${logfile}" 2>&1 &
+                echo $!
+              }
+
+              # Start both port-forwards
+              LRA_PF_PID=$(start_pf "${DEPLOYMENT_NAME}" "$LRA_PORT" 8001 /tmp/pf-lra.log)
+              AKB_PF_PID=$(start_pf "$AKB_DEPLOYMENT" "$AKB_PORT" 8000 /tmp/pf-akb.log)
+
+              cleanup() { kill $LRA_PF_PID $AKB_PF_PID 2>/dev/null || true; }
+              trap cleanup EXIT
+
+              # ── Wait for LRA health ──
+              READY=false
+              for attempt in $(seq 1 20); do
+                if curl -sf --max-time 5 "$LRA_HEALTH" >/dev/null 2>&1; then
+                  READY=true; break
+                fi
+                if ! kill -0 "$LRA_PF_PID" 2>/dev/null; then
+                  echo "LRA port-forward died (attempt $attempt), restarting..."
+                  cat /tmp/pf-lra.log 2>/dev/null || true
+                  LRA_PF_PID=$(start_pf "${DEPLOYMENT_NAME}" "$LRA_PORT" 8001 /tmp/pf-lra.log)
+                fi
+                sleep 3
+              done
+              if [ "$READY" != "true" ]; then
+                echo "##[error]LRA not reachable after 60s"
+                cat /tmp/pf-lra.log 2>/dev/null || true; exit 1
+              fi
+              echo "LRA reachable at localhost:${LRA_PORT}"
+
+              # ── Wait for AKB health ──
+              AKB_READY=false
+              for attempt in $(seq 1 15); do
+                if curl -sf --max-time 5 "$AKB_HEALTH" >/dev/null 2>&1; then
+                  AKB_READY=true; break
+                fi
+                if ! kill -0 "$AKB_PF_PID" 2>/dev/null; then
+                  echo "AKB port-forward died (attempt $attempt), restarting..."
+                  cat /tmp/pf-akb.log 2>/dev/null || true
+                  AKB_PF_PID=$(start_pf "$AKB_DEPLOYMENT" "$AKB_PORT" 8000 /tmp/pf-akb.log)
+                fi
+                sleep 3
+              done
+              if [ "$AKB_READY" != "true" ]; then
+                echo "##[warning]AKB not reachable — SQL/GRAPH cases will fail"
+                cat /tmp/pf-akb.log 2>/dev/null || true
+              else
+                echo "AKB reachable at localhost:${AKB_PORT}"
+              fi
+
+              # ── Extract AKB secret for direct SQL/GRAPH calls ──
+              # Direct AKB calls use DEEPBE_AKB_SECRET (from emagine-akb-secrets),
+              # NOT the thinky-proxy secret (from retrieval-agents-secrets).
+              export KNOWLEDGE_BASE__PROXY_SECRET=$(kubectl get secret emagine-akb-secrets \
+                -n "${NAMESPACE}" -o jsonpath='{.data.deepbe-akb-secret}' | base64 -d)
+
+              # ── Run acceptance suite ──
+              pip install --user uv
+              export PATH="$HOME/.local/bin:$PATH"
+              uv python install 3.13
+              uv sync --frozen --python 3.13
+              uv run python scripts/run_agentic_acceptance.py \
+                --lra-base-url "http://localhost:${LRA_PORT}" \
+                --akb-base-url "http://localhost:${AKB_PORT}"
+            displayName: "Run acceptance quality gates"

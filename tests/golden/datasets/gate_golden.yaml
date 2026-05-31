@@ -1,0 +1,275 @@
+# Golden dataset for conversational_gate node evaluation.
+# Tests binary classification: conversational vs substantive.
+#
+# Fields:
+#   message: The current user message text
+#   history: List of prior turns [{"role": "user"|"assistant", "text": "..."}]
+#   expected_classification: "conversational" | "substantive"
+#   expected_min_confidence: Minimum confidence threshold
+#   difficulty: "easy" | "medium" | "hard"
+#
+# Calibrated against real AKB data: 1,177 employees, 116 departments,
+# 180 teams, roles like Backend Java Developer, AWS Solutions Architect,
+# rate data for NL/Estonia/India.
+
+cases:
+  # --- Pure greetings (should classify as "conversational") ---
+  - id: GATE-01
+    message: "Hello!"
+    history: []
+    expected_classification: conversational
+    expected_min_confidence: 0.8
+    difficulty: easy
+
+  - id: GATE-02
+    message: "Good morning"
+    history: []
+    expected_classification: conversational
+    expected_min_confidence: 0.8
+    difficulty: easy
+
+  - id: GATE-03
+    message: "Thanks, have a nice day!"
+    history: []
+    expected_classification: conversational
+    expected_min_confidence: 0.8
+    difficulty: easy
+
+  - id: GATE-04
+    message: "How are you doing?"
+    history: []
+    expected_classification: conversational
+    expected_min_confidence: 0.7
+    difficulty: easy
+
+  - id: GATE-05
+    message: "Hi there, good to see you"
+    history: []
+    expected_classification: conversational
+    expected_min_confidence: 0.8
+    difficulty: easy
+
+  - id: GATE-06
+    message: "Bye!"
+    history: []
+    expected_classification: conversational
+    expected_min_confidence: 0.8
+    difficulty: easy
+
+  - id: GATE-07
+    message: "Thank you so much!"
+    history:
+      - role: assistant
+        text: "The top 5 Senior roles by avg rate in 2025 are Multi-Cloud Architect (102.64), AWS Solutions Architect (102.64), Backend Architect (99.32)..."
+    expected_classification: conversational
+    expected_min_confidence: 0.7
+    difficulty: medium
+
+  - id: GATE-08
+    message: "Cheers!"
+    history: []
+    expected_classification: conversational
+    expected_min_confidence: 0.8
+    difficulty: easy
+
+  - id: GATE-09
+    message: "Hey"
+    history: []
+    expected_classification: conversational
+    expected_min_confidence: 0.7
+    difficulty: easy
+
+  - id: GATE-10
+    message: "Good afternoon, hope you're well"
+    history: []
+    expected_classification: conversational
+    expected_min_confidence: 0.7
+    difficulty: easy
+
+  # --- Substantive queries (should classify as "substantive") ---
+  - id: GATE-11
+    message: "What are the top roles by average rate for Senior level in 2025?"
+    history: []
+    expected_classification: substantive
+    expected_min_confidence: 0.8
+    difficulty: easy
+
+  - id: GATE-12
+    message: "How many employees are in the organization?"
+    history: []
+    expected_classification: substantive
+    expected_min_confidence: 0.8
+    difficulty: easy
+
+  - id: GATE-13
+    message: "Tell me more about that"
+    history:
+      - role: user
+        text: "What departments exist in emagine?"
+      - role: assistant
+        text: "There are 116 departments including Admin, Consulting DK, Corporate Brand & Content Marketing, DK Business Unit Finance Sector..."
+    expected_classification: substantive
+    expected_min_confidence: 0.7
+    difficulty: hard
+
+  - id: GATE-14
+    message: "Yes"
+    history:
+      - role: user
+        text: "Can you show me contractor rates?"
+      - role: assistant
+        text: "Would you like to see rates for a specific country like Netherlands or a specific role?"
+    expected_classification: substantive
+    expected_min_confidence: 0.6
+    difficulty: hard
+
+  - id: GATE-15
+    message: "Hi, what are the top teams by employee count?"
+    history: []
+    expected_classification: substantive
+    expected_min_confidence: 0.8
+    difficulty: medium
+
+  - id: GATE-16
+    message: "Can you elaborate on DE-Technology-1?"
+    history:
+      - role: assistant
+        text: "The largest teams are DE-Technology-1 (25 employees), DE-Energy-1 (21), and Billing/Invoicing/Accounting/Finance (20)."
+    expected_classification: substantive
+    expected_min_confidence: 0.7
+    difficulty: hard
+
+  - id: GATE-17
+    message: "No, I meant the other one"
+    history:
+      - role: user
+        text: "Show me Backend Developer roles"
+      - role: assistant
+        text: "Do you mean Backend Java Developer, Backend Python Developer, or Backend .NET Developer?"
+    expected_classification: substantive
+    expected_min_confidence: 0.7
+    difficulty: hard
+
+  - id: GATE-18
+    message: "What about Netherlands?"
+    history:
+      - role: user
+        text: "Top countries for Senior consultant rates in 2025"
+      - role: assistant
+        text: "The top countries by avg rate are Netherlands, Estonia, and India."
+    expected_classification: substantive
+    expected_min_confidence: 0.7
+    difficulty: medium
+
+  - id: GATE-19
+    message: "Show me the org chart"
+    history: []
+    expected_classification: substantive
+    expected_min_confidence: 0.8
+    difficulty: easy
+
+  - id: GATE-20
+    message: "Ok thanks, but can you also check who reports to Michelle Page?"
+    history:
+      - role: assistant
+        text: "Michelle Page holds the title Senior Contract Admin Team Leader."
+    expected_classification: substantive
+    expected_min_confidence: 0.7
+    difficulty: hard
+
+  # --- Edge cases: mixed signals / ambiguous ---
+  - id: GATE-21
+    message: "Interesting, what about the rest?"
+    history:
+      - role: user
+        text: "Show me the top 3 teams by headcount"
+      - role: assistant
+        text: "DE-Technology-1 (25), DE-Energy-1 (21), Billing/Invoicing (20)."
+    expected_classification: substantive
+    expected_min_confidence: 0.6
+    difficulty: hard
+
+  - id: GATE-22
+    message: "Hmm okay"
+    history:
+      - role: assistant
+        text: "There are 180 teams across the organization."
+    expected_classification: conversational
+    expected_min_confidence: 0.5
+    difficulty: hard
+
+  - id: GATE-23
+    message: "Can you help me?"
+    history: []
+    expected_classification: substantive
+    expected_min_confidence: 0.5
+    difficulty: hard
+
+  - id: GATE-24
+    message: "lol nice"
+    history:
+      - role: assistant
+        text: "The average Senior rate in the Netherlands is about 87.6 EUR/hour."
+    expected_classification: conversational
+    expected_min_confidence: 0.5
+    difficulty: hard
+
+  - id: GATE-25
+    message: "Wait, go back"
+    history:
+      - role: user
+        text: "Show me department data"
+      - role: assistant
+        text: "There are 116 departments total. The largest include Admin, Consulting DK, and DK Business Unit Finance Sector."
+      - role: user
+        text: "Show me team data"
+      - role: assistant
+        text: "There are 180 teams. Top ones are DE-Technology-1 (25) and DE-Energy-1 (21)."
+    expected_classification: substantive
+    expected_min_confidence: 0.6
+    difficulty: hard
+
+  - id: GATE-26
+    message: "👍"
+    history:
+      - role: assistant
+        text: "Here is the reporting structure for the Contracting team."
+    expected_classification: conversational
+    expected_min_confidence: 0.6
+    difficulty: medium
+
+  - id: GATE-27
+    message: "Sure, show me"
+    history:
+      - role: assistant
+        text: "I can look up rates by country. Would you like Netherlands, Estonia, or India?"
+    expected_classification: substantive
+    expected_min_confidence: 0.6
+    difficulty: hard
+
+  - id: GATE-28
+    message: "Never mind"
+    history:
+      - role: user
+        text: "What are the AWS Solutions Architect rates?"
+    expected_classification: conversational
+    expected_min_confidence: 0.5
+    difficulty: hard
+
+  - id: GATE-29
+    message: "Hello, I need to find information about contractor rates in the Netherlands for Senior Backend Java Developers"
+    history: []
+    expected_classification: substantive
+    expected_min_confidence: 0.9
+    difficulty: medium
+
+  - id: GATE-30
+    message: "That's all I needed, thanks for your help!"
+    history:
+      - role: user
+        text: "Who reports to Kamila Tynecka?"
+      - role: assistant
+        text: "Beata Daumont-Szymańska, Sandra Stevens, Sharyl Lara Lubin, and Keithleen Joy Abella report to Kamila Tynecka."
+    expected_classification: conversational
+    expected_min_confidence: 0.7
+    difficulty: medium

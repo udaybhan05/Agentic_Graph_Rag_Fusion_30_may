@@ -1,0 +1,32 @@
+# =============================================================================
+# Core Retrieval Settings
+# =============================================================================
+# Rarely-changed defaults for KB connections, retrieval, and result fusion.
+# Env var overrides use __ as nested delimiter:
+#   KNOWLEDGE_BASE__TIMEOUT_SECONDS=60
+
+knowledge_base:
+  # Connection defaults for all KB instances
+  timeout_seconds: 30
+  connect_timeout_seconds: 5.0    # TCP connection timeout (separate from request timeout)
+  max_retries: 3
+  proxy_secret: ""                  # X-Proxy-Secret for thinky-proxy; override via KNOWLEDGE_BASE__PROXY_SECRET
+  max_connections: 20
+  max_keepalive_connections: 10
+  keepalive_expiry: 30.0
+
+retrieval:
+  # Defaults applied to all domain tools
+  default_limit: 10
+  default_alpha: 0.5
+
+fusion:
+  # Fusion strategy: currently only "rrf" (Reciprocal Rank Fusion)
+  strategy: "rrf"
+  # RRF constant (standard value from literature)
+  rrf_k: 60
+  # Number of results after fusion
+  top_k: 10
+
+# Note: Observability (Phoenix) config is in configs/infra.yaml
+# Note: Evaluation + online eval config is in configs/evaluation.yaml

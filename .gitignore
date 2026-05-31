@@ -1,0 +1,136 @@
+# Docs (generated contracts)
+docs/contracts/langgraph-retrieval-agents.code-workspace
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# UV
+.uv/
+
+# IDE
+.idea/
+.vscode/
+.cursor/
+*.swp
+*.swo
+*~
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Ruff
+.ruff_cache/
+
+# Environment
+.env
+.env.local
+*.env
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+*.pdf
+# CLAUDE.md
+
+# Credentials (keep .gitkeep)
+credentials/*
+!credentials/.gitkeep
+
+# SQLite databases
+*.db
+conversations.db
+
+# Docker volumes
+postgres-data/
+
+# local frontend
+frontend-nextjs/
+frontend/
+
+.specify/
+.serena
+
+# Claude Code — local-only files (team-shared config is committable)
+.claude/settings.local.json
+.claude/commands/speckit.*.md
+CLAUDE.local.md
+specs/004-eval-infra-hardening/
+
+# Evaluation data
+/data/documents
+/data/silver/
+/data/gold/
+/data/golden/
+/data/reports/
+/data/.eval_manifest.json
+
+# Local Docker overrides
+docker-compose.override.yml
+
+# Local AKB seed archives
+.akb_zip_data/
+
+# Local generated reports
+golden_query_suite_latest.md
+
+# Per-node / per-surface evaluation results
+# Raw JSON (raw_results.json, summaries.json) and all markdown reports
+# are kept in-tree so reviewers can inspect a representative run without
+# re-running the full matrix.  The `latest` symlink is per-checkout and
+# stays local-only.
+tests/golden/results/latest
+
+# Per-checkout pilot eval outputs (timestamped subdirs under
+# tests/golden/results/) — only the canonical baseline (currently
+# 20260417-102605/) is kept tracked. New timestamped runs from local
+# pilots stay local; if a future run becomes a new baseline, force-add
+# it explicitly with ``git add -f``.
+tests/golden/results/2026*/
+
+# Personal scratch and architect-decision artifacts
+# These hold pilot logs, exploration scripts, AKB research dumps, and
+# generated decision docs / charts. They are intentionally local-only;
+# canonical decision docs are linked from PR descriptions or promoted
+# to the team-shared docs folder when they reach review-ready state.
+_tmp/
+_output/

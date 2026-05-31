@@ -1,0 +1,47 @@
+# Deploy retrieval-agents to Dev environment
+# Auto-triggered after a successful build on main.
+# Runs acceptance quality gates after deployment.
+
+trigger: none
+
+pool: emagine-scale-set
+
+parameters:
+  - name: overrideImageTag
+    displayName: 'Image tag override (leave empty to use triggering build)'
+    type: string
+    default: ' '
+  - name: allowRollback
+    displayName: 'Allow deploying an older version'
+    type: boolean
+    default: false
+
+resources:
+  repositories:
+    - repository: common-infrastructure
+      type: git
+      name: common-infrastructure
+  pipelines:
+    - pipeline: build
+      source: 'retrieval-agents-build'   # must match the build pipeline name in Azure DevOps
+      trigger:
+        branches:
+          include:
+            - main
+
+stages:
+  - template: templates/promote-template.yaml
+    parameters:
+      allowRollback: ${{ parameters.allowRollback }}
+      project: 'ignition-internal-dev-fd2f'
+      clusterName: 'ignition-internal-gke-dev'
+      namespace: 'ignition-internal'
+      environment: 'dev'
+      ${{ if ne(parameters.overrideImageTag, ' ') }}:
+        overrideImageTag: ${{ parameters.overrideImageTag }}
+
+  - template: templates/acceptance-gates-template.yaml
+    parameters:
+      project: 'ignition-internal-dev-fd2f'
+      clusterName: 'ignition-internal-gke-dev'
+      namespace: 'ignition-internal'

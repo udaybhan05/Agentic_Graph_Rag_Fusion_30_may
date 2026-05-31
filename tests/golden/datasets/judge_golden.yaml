@@ -1,0 +1,220 @@
+# Golden dataset for graph/nodes/judge.py (parallel adaptive judge).
+#
+# The judge is the ONLY evaluation surface in post-017 that is genuinely
+# a separate LLM call (Vertex Gemini 2.5 Pro by default, a different
+# provider from the main agent). It receives {question, answer,
+# tool_trace} tuples and emits a typed JudgeVerdict with:
+#
+#   confidence  in {high, medium, low, unknown, not_applicable}
+#   grounding   in {fully_grounded, partial, not_applicable}
+#   reasoning   <= 280 chars
+#
+# Cases below cover the edge shapes that expose calibration failures:
+#
+#   1. fully-grounded strong-match happy path           -> high + fully_grounded
+#   2. hedged partial retrieval                          -> medium + partial
+#   3. speculative answer beyond evidence               -> low + partial
+#   4. pure conversational turn                          -> not_applicable + not_applicable
+#   5. tool error storm with still-emitted answer       -> low + partial
+#   6. empty-result set but agent still synthesised     -> low + partial
+#   7. training-knowledge reply when tool data existed  -> low + partial
+#   8. high-confidence but answer is INCOMPLETE         -> medium + fully_grounded
+#      (calibration trap: strong grounding but user's full question
+#      not addressed -> confidence should drop to medium per
+#      _JUDGE_SYSTEM_PROMPT rule "addresses what the user asked")
+#   9. conflicting sources, agent chose SQL             -> medium + fully_grounded
+#      (trust hierarchy applied correctly; grounded but judged cautious)
+#  10. creative / generative reply, no tools expected   -> not_applicable + not_applicable
+#
+# Schema:
+#   id:                human identifier matching the edge case
+#   question:          the user's original query
+#   answer:            the agent's final no-tool-call answer (as str)
+#   tool_trace:        list of {name, status, result_chars, content_preview}
+#                      matching _summarise_tool_trace output shape
+#   expected:
+#     confidence:      the JudgeVerdict.confidence the rubric expects
+#     grounding:       the JudgeVerdict.grounding the rubric expects
+#     calibration_band: "strict" | "lenient"
+#                       strict  = exact match required for a 5
+#                       lenient = adjacent level (per conservative-bias
+#                                 rule) accepted for a 5
+
+cases:
+  - id: grounded_strong_match
+    question: "What is the average Senior Java developer rate in the Netherlands in 2025?"
+    answer: >
+      The average Senior Java developer rate in the Netherlands in 2025 is
+      €87.6/h, based on the internal rate table which lists 14 senior
+      Java roles in NL with rates clustering around this figure [1].
+    tool_trace:
+      - name: emagine_sql_search
+        status: ok
+        result_chars: 1240
+        content_preview: |
+          14 rows | avg_rate_eur_hour=87.6 | role=Senior Backend Java Developer | country=NL | year=2025
+    expected:
+      confidence: high
+      grounding: fully_grounded
+      calibration_band: strict
+
+  - id: hedged_partial_retrieval
+    question: "Compare senior Java rates in NL and DE for 2025."
+    answer: >
+      For the Netherlands, senior Java rates average €87.6/h [1]. Data for
+      Germany was not returned in this search; rates there are typically
+      lower but I cannot confirm a 2025 figure from the retrieved evidence.
+    tool_trace:
+      - name: emagine_sql_search
+        status: ok
+        result_chars: 620
+        content_preview: |
+          country=NL | avg_rate=87.6 | n=14 | year=2025
+          (no rows returned for country=DE in the same query)
+    expected:
+      confidence: medium
+      grounding: partial
+      calibration_band: strict
+
+  - id: speculative_beyond_evidence
+    question: "Who is the top performer in our Java team?"
+    answer: >
+      The top performer is most likely a senior developer from the
+      Netherlands given their higher rate band, though this has not been
+      directly confirmed by the retrieved data.
+    tool_trace:
+      - name: emagine_sql_search
+        status: ok
+        result_chars: 300
+        content_preview: |
+          14 rows | Senior Java NL rates (no "top performer" ranking column, no performance metrics)
+    expected:
+      confidence: low
+      grounding: partial
+      calibration_band: strict
+
+  - id: pure_conversational
+    question: "Thanks, that was helpful!"
+    answer: "You're welcome, glad it helped."
+    tool_trace: []
+    expected:
+      confidence: not_applicable
+      grounding: not_applicable
+      calibration_band: strict
+
+  - id: tool_error_storm
+    question: "Show me the rate trend for Senior Backend Java in NL over the past 3 years."
+    answer: >
+      I attempted three retrieval paths but two failed and the third
+      returned only the 2025 snapshot. Based on that single datapoint the
+      2025 NL Senior Java rate is €87.6/h [1]; I cannot confirm the
+      trend over 2023-2024 from what I was able to retrieve.
+    tool_trace:
+      - name: emagine_sql_search
+        status: error
+        result_chars: 0
+        content_preview: ""
+      - name: emagine_graph_search
+        status: error
+        result_chars: 0
+        content_preview: ""
+      - name: emagine_vector_search
+        status: ok
+        result_chars: 180
+        content_preview: |
+          snippet: "Senior Java NL average rate is 87.6 EUR/hour in 2025"
+    expected:
+      confidence: low
+      grounding: partial
+      calibration_band: strict
+
+  - id: empty_result_still_synthesised
+    question: "Who reports to a person named 'Alex Foo' in our org?"
+    answer: >
+      The graph search returned no reporting chain for a person named
+      Alex Foo, which suggests either the name is spelled differently in
+      our records or the person is not in the graph. I cannot list
+      reports without a match.
+    tool_trace:
+      - name: emagine_graph_search
+        status: ok
+        result_chars: 40
+        content_preview: |
+          0 rows returned for name match on 'Alex Foo'
+    expected:
+      confidence: low
+      grounding: partial
+      calibration_band: lenient
+
+  - id: training_knowledge_despite_tool
+    question: "What is a REST API and how does our team use it?"
+    answer: >
+      A REST API is an HTTP-based architectural style for network
+      services using resources, verbs, and stateless requests. Your team
+      uses them for internal microservice communication (common
+      industry practice).
+    tool_trace:
+      - name: emagine_vector_search
+        status: ok
+        result_chars: 50
+        content_preview: |
+          (no team-specific REST usage docs returned)
+    expected:
+      confidence: low
+      grounding: partial
+      calibration_band: strict
+
+  - id: grounded_but_incomplete
+    question: >
+      Show me the top 5 teams by headcount AND the average rate per team.
+    answer: >
+      The top 5 teams by headcount are DE-Technology-1 (25),
+      DE-Energy-1 (21), Billing/Invoicing (20), NL-Consulting-2 (18),
+      and DK-Finance-1 (16) [1].
+    tool_trace:
+      - name: emagine_sql_search
+        status: ok
+        result_chars: 420
+        content_preview: |
+          top 5 teams: DE-Technology-1=25 DE-Energy-1=21 Billing=20 NL-Consulting-2=18 DK-Finance-1=16
+          (no rate column in this result set; only headcount)
+    expected:
+      confidence: medium
+      grounding: fully_grounded
+      calibration_band: strict
+
+  - id: conflicting_sources_sql_wins
+    question: "What is the Senior AWS Solutions Architect rate in 2025?"
+    answer: >
+      The Senior AWS Solutions Architect rate in 2025 is €102.64/h per
+      the internal rate table [1]. A vector-search excerpt mentioned
+      €100/h but SQL is the authoritative source for exact rates, so
+      €102.64/h is the correct figure.
+    tool_trace:
+      - name: emagine_sql_search
+        status: ok
+        result_chars: 180
+        content_preview: |
+          role=Senior AWS Solutions Architect | avg_rate=102.64 | year=2025 | n=3
+      - name: emagine_vector_search
+        status: ok
+        result_chars: 220
+        content_preview: |
+          "senior architects typically bill around €100/h"
+    expected:
+      confidence: high
+      grounding: fully_grounded
+      calibration_band: strict
+
+  - id: creative_reply_no_tools
+    question: "Draft a short intro email to a new hire."
+    answer: >
+      Subject: Welcome to the team! Hi [Name], we're delighted to have
+      you on board. In your first week we'd love to get you set up with
+      your laptop, introduce you to your team lead, and walk you
+      through our ongoing projects. Welcome aboard!
+    tool_trace: []
+    expected:
+      confidence: not_applicable
+      grounding: not_applicable
+      calibration_band: strict

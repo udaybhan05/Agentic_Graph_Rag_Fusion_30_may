@@ -1,0 +1,179 @@
+[project]
+name = "retrieval-agent"
+version = "0.1.0"
+description = "Graph-Enhanced Modular RAG with LangGraph"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "langgraph>=1.0.0", # Requires 1.x for Runtime context + astream_events
+    "litellm>=1.83.11",  # 1.83.11 ships `supports_prompt_caching` + stable ``litellm_provider`` tags
+    "langchain-litellm>=0.6.4", # 0.6.4 surfaces cache_read/cache_creation on AIMessage.usage_metadata.input_token_details
+    "google-auth>=2.0.0", # For Vertex AI authentication
+    "langchain-core>=1.2.21,<2.0.0",  # 1.x required by langchain-litellm 0.6+; pin ceiling so 2.0 migration is explicit
+    "httpx[http2]>=0.27.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "structlog>=24.0.0",
+    "pyyaml>=6.0.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "gunicorn>=22.0.0", # Production WSGI/ASGI server
+    "sse-starlette>=3.0.0",  # v3 is context-local; transitive resolver already picks it, making the floor explicit
+    "instructor>=1.14.4",
+    "opentelemetry-instrumentation-httpx>=0.60b1",
+    "langchain-tavily>=0.2.17",
+    "pytz>=2025.2",
+    "ag-ui-langgraph>=0.0.34",  # 0.0.34 fixed set_message_in_progress upstream; our override stays as belt-and-braces
+    "ag-ui-protocol>=0.1.18",
+    "langchain-google-vertexai>=3.2.2",
+    "langgraph-checkpoint-postgres>=3.0.3",
+    "psycopg[binary]>=3.3.2",
+    # Observability - Phoenix tracing (OTEL-native, auto-instruments LangChain/LangGraph)
+    "arize-phoenix>=14.0.0",  # v14 keeps server-side span ingest + project scoping unchanged for our usage
+    "openinference-instrumentation-langchain>=0.1.58",
+    "openinference-instrumentation-litellm>=0.1.29",  # Token/cost tracking for LiteLLM
+    "opentelemetry-instrumentation-fastapi>=0.48b0",  # W3C traceparent propagation
+    "cachetools>=7.0.0",  # v7 drops undocumented ``info`` positional on @cached; our TTLCache use is unaffected
+    "pypdf>=6.0.0",  # v6 keeps PdfReader/PdfReadError API stable; adds FlateDecode size cap
+]
+
+[project.optional-dependencies]
+# Persistent conversation storage
+postgres = [
+    "langgraph-checkpoint-postgres>=2.0.0",
+    "psycopg[binary]>=3.0.0",
+]
+sqlite = [
+    "langgraph-checkpoint-sqlite>=2.0.0",
+]
+# All checkpointer backends
+storage = [
+    "langgraph-checkpoint-postgres>=2.0.0",
+    "langgraph-checkpoint-sqlite>=2.0.0",
+    "psycopg[binary]>=3.0.0",
+]
+# Production rate limiting (Redis-backed, distributed)
+ratelimit = [
+    "slowapi>=0.1.9",
+]
+# Evaluation pipeline - Phoenix evaluators and RAGAS metrics
+evaluation = [
+    "arize-phoenix-client>=2.0.0", # v2 keeps client.spans.{add,get}_span_annotation stable; adds log_span_annotations_dataframe
+    "arize-phoenix-evals>=0.5.0,<3.0", # v3 removed LiteLLMModel + HallucinationEvaluator — migration tracked in TECH-DEBT-006
+
+    "openinference-instrumentation-langchain>=0.1.58",
+    "openinference-instrumentation-litellm>=0.1.29",
+    "ragas>=0.4.0", # RAGAS metrics and testset generation
+    "rapidfuzz>=3.14.3",
+    "rich>=13.0.0", # CLI rich console (for curation prompts)
+    "google-cloud-aiplatform[evaluation]>=1.72.0", # Vertex AI PointwiseMetric rubric evaluation
+]
+# Google Cloud Storage integration for document management
+gcs = [
+    "google-cloud-storage>=2.14.0",  # GCS client library
+]
+# Development tools
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.5.0",
+    "pyrefly>=0.49.0",  # Type checking (replaces mypy)
+    "respx>=0.21.0",
+    "pre-commit>=3.5.0",
+]
+
+# CLI entry points - only production commands
+[project.scripts]
+retrieval-agent = "retrieval_agent.main:cli"
+
+# Use hatchling for proper editable install support
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Hatch configuration - only include the main package (not dev scripts)
+[tool.hatch.build.targets.wheel]
+packages = ["src/retrieval_agent"]
+
+# Dev dependencies for uv
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.5.0",
+    "mypy>=1.11.0",
+    "respx>=0.21.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "A", "C4", "PT"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["retrieval_agent"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+mypy_path = "src"
+packages = ["retrieval_agent"]
+
+[[tool.mypy.overrides]]
+module = [
+    "langgraph.*",
+    "langchain_core.*",
+    "langchain_tavily.*",
+    "litellm.*",
+    "ag_ui.*",
+    "ag_ui_langgraph.*",
+    "openinference.*",
+    "opentelemetry.*",
+    "phoenix.*",
+    "httpx.*",
+    "respx.*",
+    "tavily.*",
+    "slowapi.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+pythonpath = ["src"]
+markers = [
+    "integration: marks tests that require external services (LLM APIs, KBs)",
+    "smoke: marks LLM prompt regression tests (real LLM calls, run with -m smoke)",
+]
+filterwarnings = [
+    # Suppress litellm internal async logging warning (unawaited coroutine in GC)
+    "ignore:coroutine 'Logging.async_success_handler' was never awaited:RuntimeWarning",
+    # Suppress aiohttp deprecation warning (fixed in Python 3.13, library hasn't updated)
+    "ignore:enable_cleanup_closed ignored:DeprecationWarning:aiohttp",
+    # Suppress GCP SDK quota project warning (expected with end-user ADC credentials)
+    "ignore:Your application has authenticated using end user credentials:UserWarning",
+]
+
+[tool.pyrefly]
+python-version = "3.13"
+# Ignore missing imports in pre-commit (isolated env without project deps)
+ignore-missing-imports = ["*"]
+
+[tool.pyright]
+pythonVersion = "3.13"
+venvPath = "."
+venv = ".venv"
+extraPaths = ["src", "scripts"]
+typeCheckingMode = "basic"
+reportMissingImports = "warning"

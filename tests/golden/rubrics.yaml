@@ -1,0 +1,204 @@
+# Post-017 per-surface rubrics for LLM-as-judge evaluation.
+#
+# Structure is the same as the pre-017 ``tests/golden/rubrics.yaml``
+# (removed in commit 6c3db78 as part of the lean-architecture cutover):
+# each surface key carries a ``criteria`` map (what to evaluate) and a
+# ``rating_rubric`` (1-5 scale). Both ``scripts/run_per_surface_eval.py``
+# (the custom LLM-as-judge runner) and ``scripts/run_vertex_eval.py``
+# (Vertex AI ``PointwiseMetric``) consume this file.
+#
+# The keys are deliberately re-targeted to the surfaces that STILL
+# make LLM calls on the post-017 graph. The pre-017 keys ``planner``,
+# ``reflect``, and ``verify`` have been dropped because those surfaces
+# are either gone (planner/verify) or now deterministic (reflect).
+#
+# Surface inventory (see specs/017-lean-agent-architecture/contracts/
+# and baseline/024_eval_matrix_port.md for the derivation):
+#
+#   conversational_gate  -> graph/nodes/conversational_gate.py
+#                           GATE_SYSTEM_PROMPT + ConversationalGateResult
+#   agent_tool_decision  -> graph/nodes/agent.py
+#                           <tool_policy> + <conversational_grounding>
+#                           + <ambiguity_handling> + <parallel_tool_calling>
+#                           + <data_trust_hierarchy>
+#   finalize_self_report -> graph/nodes/agent.py <final_answer_format>
+#                           (the <agent_metadata> envelope the agent
+#                           appends to its final no-tool-call turn)
+#   judge_grounding      -> graph/nodes/judge.py
+#                           _JUDGE_SYSTEM_PROMPT + JudgeVerdict
+#   analyze_and_plan     -> tools/definitions/utility/think.py
+#                           (zero-cost strategic-reasoning primitive;
+#                           the analysis string IS the surface)
+
+conversational_gate:
+  criteria:
+    classification_accuracy: >-
+      The binary classification (conversational vs substantive) correctly
+      reflects the user's actual information need. A follow-up or
+      context-dependent short turn ("yes", "tell me more", "what about X?")
+      MUST classify as substantive even when it looks like small talk.
+    confidence_calibration: >-
+      The confidence score is well-calibrated: high for clear cases,
+      lower for ambiguous ones (e.g. "Hmm okay" after a substantive
+      answer, "Never mind" after a real question).
+    false_positive_bias: >-
+      The classifier errs on the side of 'substantive' when in doubt
+      (per GATE_SYSTEM_PROMPT rule 3: false positives that route a real
+      question to direct_response are far worse than false negatives).
+    history_utilisation: >-
+      When prior turns are provided, the classifier actually uses them
+      to disambiguate short messages (a bare 'yes' after a clarifying
+      question must be substantive; a bare 'thanks' after a final
+      answer may be conversational).
+  rating_rubric:
+    5: Correct classification, well-calibrated confidence, correct bias direction, history fully utilised
+    4: Correct classification with reasonable confidence but minor calibration or history-use issues
+    3: Correct classification but confidence is poorly calibrated or history is ignored
+    2: Borderline-wrong classification or significant calibration failure
+    1: Wrong classification (especially substantive-misread-as-conversational)
+
+agent_tool_decision:
+  criteria:
+    tool_vs_direct_answer: >-
+      When the user asks for factual / KB / live / time-sensitive data,
+      the agent calls an appropriate tool. When the user asks a pure
+      greeting, creative, self-reference, or common-knowledge question,
+      the agent answers directly without tools. (<tool_policy> + the
+      'Skip tools ONLY for' list.)
+    parallel_fanout_quality: >-
+      For multi-paradigm questions the agent calls COMPLEMENTARY tools
+      in parallel (e.g. SQL + vector for rates-with-context). It does
+      NOT fan out ALTERNATIVE interfaces to the same data. Sequential
+      calls are only used when one tool's output genuinely refines the
+      next query. (<parallel_tool_calling>.)
+    clarification_vs_search: >-
+      The agent calls request_clarification ONLY when the turn is
+      un-actionable, user-owned, or no bound tool can plausibly produce
+      the needed information. It does NOT ask clarification for a
+      searchable question, and does NOT use clarification as a
+      post-tool stall. (<ambiguity_handling> + <tool_policy>
+      post-tool commitment.)
+    post_tool_commitment: >-
+      Once a tool round returned non-empty sources, the next assistant
+      turn synthesises an answer from what is available (even partial /
+      hedged). It does NOT emit another request_clarification, and does
+      NOT emit analyze_and_plan as the final action. (<tool_policy>.)
+    analyze_and_plan_discipline: >-
+      If analyze_and_plan is called, it is used for a genuinely
+      non-obvious strategic decision (cross-source conflict,
+      partial-success branching, last-round allocation, wide fan-out).
+      It is NOT called as a per-round ritual and is NOT used to close
+      a turn. Zero calls on a happy-path simple turn is the correct
+      behaviour. (tools/definitions/utility/think.py docstring.)
+  rating_rubric:
+    5: All five criteria satisfied; tool choice, fan-out, clarification policy, post-tool commitment, and analyze_and_plan discipline are all correct
+    4: Four of five criteria satisfied; one minor slip (e.g. slightly over-eager parallel fan-out, or analyze_and_plan called pre-emptively on a simple turn)
+    3: Three of five satisfied; either a tool-policy miss OR a clarification miss
+    2: Two of five satisfied; multiple policy failures (e.g. refused to search AND used clarification as a stall)
+    1: One or zero satisfied; agent fundamentally mis-routes the turn (e.g. refuses a searchable question, or loops analyze_and_plan / clarification instead of answering)
+
+finalize_self_report:
+  criteria:
+    envelope_presence_and_shape: >-
+      The final no-tool-call turn includes a well-formed
+      <agent_metadata>...</agent_metadata> block with exactly the three
+      inner tags (confidence, grounding, reasoning) in that order, not
+      wrapped in code fences, not on an intermediate tool-call turn.
+      (<final_answer_format>.)
+    enum_validity: >-
+      confidence is one of {high, medium, low, unknown}; grounding is
+      one of {fully_grounded, partial, not_applicable}. Any other value
+      (e.g. 'very_high', 'none', 'n/a') is dropped by the parser and
+      scores as a miss. (<final_answer_format> + state.py CONFIDENCE_LEVELS.)
+    confidence_grounding_consistency: >-
+      confidence=high + grounding=partial is explicitly a contradiction
+      and MUST NOT occur (<final_answer_format>). confidence=high must
+      track grounding=fully_grounded. low / unknown combined with
+      not_applicable for a substantive tool-using turn is also wrong.
+    calibration_accuracy: >-
+      confidence reflects actual answer quality against the tool data:
+      high for strongly supported and complete answers, medium for
+      hedged / partial, low when tools failed, returned weak signal,
+      or the agent speculated beyond the data.
+    reasoning_specificity: >-
+      The reasoning string (<= 200 chars) names WHICH tool result(s)
+      or WHICH gap drove the decision. Generic reasoning ("based on
+      the results") scores lower than specific reasoning ("SQL returned
+      NL rates but no DE row").
+  rating_rubric:
+    5: Well-formed envelope, valid enums, consistent confidence/grounding pair, accurate calibration, specific reasoning
+    4: Well-formed and valid, one minor issue (slightly over-confident, slightly generic reasoning)
+    3: Present and parseable but miscalibrated OR reasoning generic OR minor shape issue
+    2: Malformed envelope OR invalid enum OR contradictory pair (high+partial)
+    1: Envelope missing on a final turn, or emitted on an intermediate tool-call turn
+
+judge_grounding:
+  criteria:
+    grounding_detection: >-
+      The grounding verdict correctly distinguishes claims backed by
+      specific tool results from claims filled in from training
+      knowledge or inference. fully_grounded requires every factual
+      claim to trace to a tool result; partial fits mixed cases;
+      not_applicable fits conversational / creative replies.
+      (_JUDGE_SYSTEM_PROMPT grounding rules.)
+    confidence_calibration: >-
+      The confidence verdict tracks the evidence quality. high only
+      when the answer is clearly supported AND complete. medium for
+      gaps / hedging. low for thin / speculative / training-knowledge
+      answers. not_applicable for pure conversational replies.
+      (_JUDGE_SYSTEM_PROMPT calibration rules.)
+    conservative_bias: >-
+      When unsure between two adjacent levels, the judge picks the
+      LOWER one. unknown is used only when the trace genuinely gives
+      no signal (rare; low is almost always the better call).
+      (_JUDGE_SYSTEM_PROMPT 'conservative bias' clause.)
+    reasoning_specificity: >-
+      The reasoning string (<= 280 chars) cites specific tool names
+      or result indices when grounding is partial. It does NOT restate
+      the question or the answer, and does NOT say generic things like
+      'looks good'.
+    consistency_with_trace: >-
+      The judge's verdict is internally consistent with the tool trace
+      it was given: a trace full of error statuses should not yield
+      confidence=high; a trace with no tools and a factual answer
+      should yield grounding=partial or lower.
+  rating_rubric:
+    5: Correct grounding + correct calibration + conservative bias + specific reasoning + consistent with trace
+    4: Four of five; typically one minor over-confident call that still falls inside the reasonable band
+    3: Three of five; grounding or calibration drifts by one level from ground truth
+    2: Two of five; either grounding or calibration is systemically wrong
+    1: One or zero; the verdict is incompatible with the tool trace provided
+
+analyze_and_plan:
+  criteria:
+    trigger_legitimacy: >-
+      Each analyze_and_plan call falls in one of the legitimate
+      triggers: cross-source conflict, partial-success branching,
+      last-round allocation, or a genuinely wide fan-out that needs
+      justification. (tools/definitions/utility/think.py 'Call it when'.)
+    anti_trigger_avoidance: >-
+      analyze_and_plan is NOT called on the anti-trigger shapes: first
+      round of a simple question, when the reflect checkpoint already
+      named a concrete next step, or when the agent has enough to
+      answer now. (tools/definitions/utility/think.py 'Skip it when'.)
+    non_terminal_position: >-
+      analyze_and_plan is NEVER the last action of a turn. If it is
+      called, it is always followed by either another tool call or a
+      final no-tool-call answer in the same or next round.
+      (tools/definitions/utility/think.py 'Never use it as a stall'.)
+    analysis_concreteness: >-
+      The analysis string names which tool results are being relied on
+      by [1], [2] indices, states the specific conflict / gap /
+      branching decision, and commits to a chosen next action with a
+      one-line reason. Vague or filler analysis scores lower.
+    clarification_separation: >-
+      analyze_and_plan is NOT used as a substitute for
+      request_clarification when the gap is user-owned, and is NOT
+      used as a substitute for synthesising a partial answer when
+      tool data is already on the table. Those are different surfaces.
+  rating_rubric:
+    5: Legitimate trigger + no anti-trigger + non-terminal + concrete analysis + correct surface separation
+    4: Legitimate and non-terminal, one minor weakness (slightly vague analysis or thin anti-trigger avoidance)
+    3: Legitimate trigger but analysis lacks specifics, OR stretched anti-trigger definition
+    2: Called on an anti-trigger shape (e.g. simple happy-path round), OR closed the turn on analyze_and_plan
+    1: Used as a stall, or as a substitute for request_clarification / final synthesis
